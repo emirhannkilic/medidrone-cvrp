@@ -15,7 +15,7 @@ Deadlines: M1 (önerilen) 20 Kas — geçti, hemen yaz · M2 demo 4 Ara · Final
 |---|---|---|
 | D1 | **Python 3 + Numba** (sıcak döngüler `@njit`) | TS'te iterasyon başına ~n² aday hamle var; saf Python'da 60 sn'de çok az iterasyon yapar. Numba solver kütüphanesi değil, kurallara uyar. |
 | D2 | Çözüm = `list[list[int]]`, depo (0) **yazılmaz**, müşteriler 1..n | Checker ve CSV çıktısı için tek ortak format. Algoritmalar içeride kendi yapısını kullanabilir, dışarıya bu formatta verir. |
-| D3 | **Split filo-sınırlı**: en fazla K rota. DP durumu `(rota sayısı, giant tour pozisyonu)`, karmaşıklık O(K·n·L) | PDF "en fazla K rota" diyor; klasik Split K+1 rota üretebilir (A-n80-k10 gibi sıkı instance'larda). K·n·L, L = rota başına max müşteri. |
+| D3 | **Split cezalı, K+2 katmanlı** (`split_penalized`): DP durumu `(rota sayısı, giant tour pozisyonu)`, en fazla K+2 rota, fitness = maliyet + P·max(0, rota − K). Karmaşıklık O((K+2)·n·L). **Raporlanan nihai çözüm K-feasible olmak zorunda** (cezasız, `check()` geçer). Sert limitli `split(max_routes=K)` yardımcı olarak durur (test/son cilalama). | (Revize 28 Kas.) Sert K limiti sıkı instance'larda GA'yı kilitliyor: 300 rastgele giant tour'dan K rotaya bölünebilenler A-n32: 300, **A-n45-k6: 0** (Σq=593, K·Q=600), A-n60: 132, A-n80: 74; CW tour'u da A-n45'te bölünemiyor. K+2 katmanıyla hepsi sonlu fitness alıyor. TS'teki λ-ceza (D4) ile aynı mantık. L = rota başına max müşteri. |
 | D4 | **TS kapasite yönetimi: λ-ceza ile infeasible'a izin ver, λ adaptif** | Sıkı instance'larda yalnızca feasible hamlelerle arama sıkışır. Adaptasyon: feasible'a çok düşersen λ↓, uzun süre infeasible kalırsan λ↑. Aspirasyon yalnızca **feasible** yeni global en iyiyi kabul eder. Raporda gerekçelendirilecek. |
 | D5 | **Benchmark mesafesi `nint`** (en yakın tam sayı), takım instance'ı **float** | CVRPLIB BKS değerleri yuvarlanmış mesafeyle verilir; yuvarlamazsan gap yanlış çıkar. |
 | D6 | Mesafe matrisi önceden hesaplanır (`float64`, (n+1)×(n+1)); benchmark'ta tam sayı değerli | O(1) erişim, delta hesabı için şart. |
@@ -40,7 +40,7 @@ medidrone-cvrp/
 │   ├── instance.py           # Instance, TSPLIB/CVRPLIB parser, generator'lar
 │   ├── solution.py           # cost(), is_feasible()/check(), format yardımcıları
 │   ├── clarke_wright.py
-│   ├── split.py              # filo-sınırlı Split DP (njit)
+│   ├── split.py              # Split DP: sert limit + cezalı K+2 varyant (njit sonra)
 │   ├── ga.py                 # giant tour GA (njit çekirdek)
 │   ├── tabu.py               # TS: hamleler, delta, tabu listesi (njit)
 │   ├── exact.py              # tiny instance: brute force / DP
@@ -100,20 +100,21 @@ run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, tra
 - K'yı aşarsa (CW K'dan fazla rota bırakabilir) → aşan rotalar için onarım adımı gerekir; TS bunu λ-ceza ile kabul eder, GA'ya zaten giant tour olarak girer. CW sonucu infeasible-K ise raporda not düşülür.
 - Karmaşıklık: O(n² log n) (çift sayısı O(n²), sıralama baskın).
 
-### 4.2 Split (filo-sınırlı)
+### 4.2 Split (cezalı, K+2 katman — bkz. D3)
 - Giant tour `T[1..n]`. DAG düğümleri: `0..n` (pozisyon). `(i, j)` arkı = `T[i+1..j]` tek rota; geçerliyse `load ≤ Q`. Arc maliyeti: `d(0,T[i+1]) + Σ d(T[k],T[k+1]) + d(T[j],0)`, ardışık toplam kümülatif dizilerle O(1).
-- Rekürrans: `V[k][j] = min_{i<j, load(i+1..j) ≤ Q} V[k-1][i] + cost(i,j)`, `V[0][0]=0`. Cevap `min_{k≤K} V[k][n]`.
-- Karmaşıklık: filosuz O(n·L) (iç döngü yük ≤ Q olunca erken kırılır, `L` ≤ rota başına max müşteri), en kötü O(n²). Filo-sınırlı O(K·n·L).
+- Rekürrans: `V[k][j] = min_{i<j, load(i+1..j) ≤ Q} V[k-1][i] + cost(i,j)`, `V[0][0]=0`. Sert limit: cevap `min_{k≤K} V[k][n]` (`split`, bulunamazsa None). Cezalı: `R = K+2`, cevap `min_{k≤R} V[k][n] + P·max(0, k−K)` (`split_penalized`).
+- Karmaşıklık: filosuz O(n·L) (iç döngü yük ≤ Q olunca erken kırılır, `L` ≤ rota başına max müşteri), en kötü O(n²). R katmanlı O(R·n·L), cezalı varyant R = K+2.
+- Ceza P: GA'da ortalama rota maliyeti mertebesinde bir değer (sabit; tune edilecek parametre, raporlanır).
 - Geri izleme için `pred[k][j]` saklanır.
 
 ### 4.3 GA
-- Kromozom: n müşterinin permütasyonu (giant tour). Fitness: `Split` sonrası toplam mesafe.
+- Kromozom: n müşterinin permütasyonu (giant tour). Fitness: `split_penalized` fitness'ı (mesafe + P·fazla rota). En iyi birey K-feasible değilse çözüm raporlanmaz; elitist en iyi K-feasible birey ayrıca tutulur.
 - Seçilim: ikili turnuva. Çaprazlama: OX. Mutasyon: swap/inversion/insertion (olasılık parametre).
 - Yerine koyma: μ+λ benzeri, elitizm (en iyi k birey korunur), **kopya (aynı fitness/tour) reddedilir**.
 - Başlangıç popülasyonu: rastgele permütasyonlar + CW çözümünün giant tour'a açılmış hâli (seed birey).
 - Tune edilecekler: popülasyon boyutu, çaprazlama oranı, mutasyon oranı, elit sayısı.
 - Opsiyonel (bonus): memetik — yavruya rota içi 2-opt.
-- Bir nesil maliyeti: `P · (O(n·K·L) Split + O(n) operatör)`; raporda türetilecek.
+- Bir nesil maliyeti: `P · (O((K+2)·n·L) Split + O(n) operatör)`; raporda türetilecek.
 
 ### 4.4 Tabu Search
 - Başlangıç: CW. Hamleler (≥3, hedef 4): **relocate, swap, 2-opt (rota içi), 2-opt\***.
@@ -177,7 +178,7 @@ n = 7, 8, 9 (en az 3 instance). Kesin optimum: brute force / DP (set-partition +
 ## 9. Test ve doğrulama kuralları
 
 - `check()` için birim testler: her müşteri eksik/çift, kapasite aşımı, K aşımı, yanlış maliyet.
-- Split: bilinen giant tour'larda elle doğrulanmış çıktı; filo sınırı kısıtlayıcıyken K+1 rota üretmediğini test et.
+- Split: bilinen giant tour'larda elle doğrulanmış çıktı; her kesim şeklini deneyen brute force ile karşılaştır (hem `split` hem `split_penalized`, `tests/test_split.py`); A-n45-k6 rastgele tour'larının sonlu fitness aldığını test et.
 - Delta testi: rastgele çözüm + rastgele hamle için `delta == cost(yeni) − cost(eski)`.
 - Tiny instance'larda GA/TS sonucu ≥ exact optimum (altına inemez; inerse bug).
 - Veri sızıntısı / split uyarıları ML'e özgü; burada karşılığı: **tuning'i test seed'leriyle yapma**. Parametre ayarı için ayrı seed kümesi (örn. 1000+), final koşular farklı seed kümesi (örn. 1–10).

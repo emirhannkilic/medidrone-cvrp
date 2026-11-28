@@ -73,7 +73,7 @@ def load_vrp(path: str) -> Instance:
     if m is None:
         raise ValueError(f"cannot read fleet size K from name {name!r}")
     comment = header.get("COMMENT", "")
-    b = re.search(r"Optimal value:\s*([\d.]+)", comment)
+    b = re.search(r"(?:Optimal|Best) value:\s*([\d.]+)", comment)
     return build_instance(
         name,
         [coords[i] for i in ids],

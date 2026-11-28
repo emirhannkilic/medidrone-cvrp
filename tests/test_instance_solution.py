@@ -83,3 +83,9 @@ def test_real_a_n32_k5():
     i = load_vrp(REAL)
     assert (i.n, i.Q, i.K) == (31, 100, 5)
     assert i.bks == 784.0
+
+
+def test_best_value_comment(tmp_path):
+    p = tmp_path / "T-n5-k2.vrp"
+    p.write_text(VRP.replace("Optimal value: 20", "Best value: 21"))
+    assert load_vrp(str(p)).bks == 21.0
