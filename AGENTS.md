@@ -21,8 +21,9 @@ changing them, let one person make the change, and everyone else pulls `main`.
 Current status (keep it up to date, last: 28 Nov): A has delivered `Instance`/`load_vrp`/`build_instance`,
 `cost`/`check`/`Result`, `clarke_wright`, `split`/`split_penalized`/`split_both`, `run_ga`/`GAParams`,
 `make_medidrone`/`load_medidrone`/`save_instance` (+ the committed team instance file), `exact_cvrp` and the tiny instances.
-Still open on A's side: BKS verification for A-n60-k9 / A-n80-k10, the CW-leaves-more-than-K-routes decision,
-pseudocode for CW / Split / GA (for C), and the Appendix B draft (`report/ai_usage.md`).
+Still open on A's side: BKS verification for A-n60-k9 / A-n80-k10 and the Appendix B draft (`report/ai_usage.md`).
+Pseudocode and complexity proofs for CW / Split / GA are in `report/pseudocode_A.md` (for C); the GA parameter study is in
+`results/ga_tuning.csv`.
 
 ## 2. Handoffs from A to B and C (the contract)
 
@@ -31,7 +32,7 @@ Interfaces are in `ARCHITECTURE.md` Section 3. Who is waiting for what:
 | Who is waiting | For what | Status |
 |---|---|---|
 | B, C | `Instance`, `load_vrp`, `cost`, `check`, `Result` (`best_sol` is None when no K-feasible solution was found) | ready |
-| B | `clarke_wright(inst)` (TS starting solution) | ready |
+| B | `clarke_wright(inst)` (TS starting solution). It may use more than K routes (7 on A-n45-k6, K = 6): TS must start from it anyway and remove the extra route through the λ-penalty | ready |
 | C | Team instance: `load_medidrone()` (committed file `data/medidrone/medidrone-n100.json`; do not regenerate it). Tiny instances `data/tiny/T-n{8,9,10}-k3.vrp` with the optimum in the COMMENT line, `exact_cvrp(inst)` | ready |
 | C | `run_ga(inst, seed, time_limit, params=None, trace=False, callback=None)` | ready, signature in `ARCHITECTURE.md` Section 3 |
 | C | `run_ts(...)` | B will do it, signature in `ARCHITECTURE.md` Section 3 |

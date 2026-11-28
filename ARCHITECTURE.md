@@ -101,7 +101,7 @@ run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, tra
 ### 4.1 Clarke–Wright
 - Start: one route `0→i→0` per customer. Savings `s(i,j) = d(0,i)+d(0,j)−d(i,j)`, all pairs in decreasing order.
 - Merge: join if i and j are **endpoints** of different routes and the combined load ≤ Q.
-- If it exceeds K (CW can leave more than K routes) → a repair step is needed for the extra routes; TS accepts this through the λ-penalty, and the GA receives it as a giant tour anyway. If the CW result is K-infeasible, note it in the report.
+- CW can leave more than K routes (A-n45-k6: 7 routes, K = 6). **Decision (28 Nov): no repair step.** `clarke_wright` returns the solution as it is; TS must accept a start that uses more than K routes and reduce them through the λ-penalty (D4); the GA receives the CW solution as a giant tour anyway. The report states which benchmark CW solutions are K-infeasible.
 - Complexity: O(n² log n) (O(n²) pairs, sorting dominates).
 
 ### 4.2 Split (penalized, K+2 layers — see D3)
@@ -193,6 +193,6 @@ Full ownership and handoff rules: `AGENTS.md`.
 
 - [ ] Verify the BKS values on CVRPLIB (A). The `.vrp` COMMENT lines disagree with what I remember for A-n60-k9 (1408 vs 1354) and A-n80-k10 (1764 vs 1763); plan: keep BKS values in `data/benchmarks/bks.csv`.
 - [ ] Contents of the TS tabu list (arc / customer+route) — B chooses, writes it in the report.
-- [ ] How to handle CW leaving more than K routes (observed: 7 routes on A-n45-k6 with K=6).
+- [x] CW leaving more than K routes (7 routes on A-n45-k6, K=6): no repair, TS starts from it with the λ-penalty (decided 28 Nov, see 4.1).
 - [ ] Fix the experiment hardware (same machine).
 - [ ] Appendix B (`report/ai_usage.md`) must be rewritten: real tools, parts, 2–3 real example prompts, in English.
