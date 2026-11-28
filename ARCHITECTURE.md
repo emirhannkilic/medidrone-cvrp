@@ -3,87 +3,88 @@
 CMP 3005 Term Project (Fall 2026–27): CVRP, Clarke–Wright + GA (giant tour + Split) + Tabu Search.
 Spec: `docs/CMP3005_Term_Project_2026-27.pdf`. Team: 3 people.
 
-**Bu dosyadaki kararlar kilitlidir.** Sapmak gerekirse önce ekipçe konuş, sonra bu dosyayı güncelle, sonra kodu değiştir.
+**The decisions in this file are locked.** If you need to deviate, discuss it with the team first, then update this file, then change the code.
 
-Deadlines: M1 (önerilen) 20 Kas — geçti, hemen yaz · M2 demo 4 Ara · Final 13 Ara 23:59 (Teams) · Savunma: dönemin son dersi.
+Deadlines: M1 (recommended) 20 Nov — passed, write it now · M2 demo 4 Dec · Final 13 Dec 23:59 (Teams) · Defense: last lecture of the semester.
 
 ---
 
-## 1. Kilitli kararlar
+## 1. Locked decisions
 
-| # | Karar | Gerekçe |
+| # | Decision | Rationale |
 |---|---|---|
-| D1 | **Python 3 + Numba** (sıcak döngüler `@njit`) | TS'te iterasyon başına ~n² aday hamle var; saf Python'da 60 sn'de çok az iterasyon yapar. Numba solver kütüphanesi değil, kurallara uyar. |
-| D2 | Çözüm = `list[list[int]]`, depo (0) **yazılmaz**, müşteriler 1..n | Checker ve CSV çıktısı için tek ortak format. Algoritmalar içeride kendi yapısını kullanabilir, dışarıya bu formatta verir. |
-| D3 | **Split cezalı, K+2 katmanlı** (`split_penalized`): DP durumu `(rota sayısı, giant tour pozisyonu)`, en fazla K+2 rota, fitness = maliyet + P·max(0, rota − K). Karmaşıklık O((K+2)·n·L). **Raporlanan nihai çözüm K-feasible olmak zorunda** (cezasız, `check()` geçer). Sert limitli `split(max_routes=K)` yardımcı olarak durur (test/son cilalama). | (Revize 28 Kas.) Sert K limiti sıkı instance'larda GA'yı kilitliyor: 300 rastgele giant tour'dan K rotaya bölünebilenler A-n32: 300, **A-n45-k6: 0** (Σq=593, K·Q=600), A-n60: 132, A-n80: 74; CW tour'u da A-n45'te bölünemiyor. K+2 katmanıyla hepsi sonlu fitness alıyor. TS'teki λ-ceza (D4) ile aynı mantık. L = rota başına max müşteri. |
-| D4 | **TS kapasite yönetimi: λ-ceza ile infeasible'a izin ver, λ adaptif** | Sıkı instance'larda yalnızca feasible hamlelerle arama sıkışır. Adaptasyon: feasible'a çok düşersen λ↓, uzun süre infeasible kalırsan λ↑. Aspirasyon yalnızca **feasible** yeni global en iyiyi kabul eder. Raporda gerekçelendirilecek. |
-| D5 | **Benchmark mesafesi `nint`** (en yakın tam sayı), takım instance'ı **float** | CVRPLIB BKS değerleri yuvarlanmış mesafeyle verilir; yuvarlamazsan gap yanlış çıkar. |
-| D6 | Mesafe matrisi önceden hesaplanır (`float64`, (n+1)×(n+1)); benchmark'ta tam sayı değerli | O(1) erişim, delta hesabı için şart. |
-| D7 | **Eşit wall-clock bütçesi**: n ≤ 50 → 30 sn, n > 50 → 60 sn; 10 seed/instance/algoritma | PDF protokolü. Numba JIT derlemesi **zamanlayıcıdan önce** ısıtılır (warm-up), bütçeye dahil değil. |
-| D8 | Sonuçlar tek CSV şemasında, her koşu bir satır | Rapor tabloları ve grafikler yalnızca CSV'den üretilir (README'de tek komut). |
-| D9 | Hazır VRP/metaheuristik kütüphanesi **yok** (OR-Tools, PyVRP, HGS, vb.) | PDF Bölüm 7. ILP çözücü yalnızca tiny instance ground truth için. |
-| D10 | Repo **private**, adı `medidrone-cvrp`, ders kodu/hoca adı/öğrenci no yok | Ödev çözümü aranabilir olmasın. Seed hesabı raporda yazılır, repoda ham numara tutulmaz. |
+| D1 | **Python 3 + Numba** (hot loops with `@njit`). Get it correct in pure Python first; compile only measured bottlenecks. | TS evaluates ~n² candidate moves per iteration; pure Python manages very few iterations in 60 s. Numba is not a solver library, so it is allowed. |
+| D2 | Solution = `list[list[int]]`, depot (0) is **not written**, customers are 1..n | One shared format for the checker and CSV output. Algorithms may use their own structures internally but expose this format. |
+| D3 | **Penalized Split with K+2 layers** (`split_penalized`): DP state `(number of routes, giant-tour position)`, at most K+2 routes, fitness = cost + P·max(0, routes − K). Complexity O((K+2)·n·L). **The final reported solution must be K-feasible** (no penalty, passes `check()`). The hard-limit `split(max_routes=K)` stays as a helper (tests / final polishing). | (Revised 28 Nov.) A hard K limit locks the GA on tight instances: of 300 random giant tours, the number splittable into K routes is A-n32: 300, **A-n45-k6: 0** (Σq=593, K·Q=600), A-n60: 132, A-n80: 74; the CW tour is also unsplittable on A-n45. With K+2 layers every tour gets a finite fitness. Same idea as the λ-penalty in TS (D4). L = max customers per route. |
+| D4 | **TS capacity handling: allow infeasible moves with a λ-penalty, λ adaptive** | On tight instances, searching with feasible moves only gets stuck. Adaptation: if the search is feasible too often λ↓, if infeasible for too long λ↑. Aspiration accepts only a **feasible** new global best. To be justified in the report. |
+| D5 | **Benchmark distances use `nint`** (nearest integer), the team instance uses **float** | CVRPLIB BKS values are given for rounded distances; without rounding the gap is wrong. |
+| D6 | Distance matrix precomputed (`float64`, (n+1)×(n+1)); integer-valued on benchmarks | O(1) lookup, required for delta evaluation. |
+| D7 | **Equal wall-clock budget**: n ≤ 50 → 30 s, n > 50 → 60 s; 10 seeds/instance/algorithm | Protocol from the PDF. Numba JIT compilation is warmed up **before the timer starts**, not part of the budget. |
+| D8 | Results in a single CSV schema, one row per run | Report tables and plots are generated from the CSV only (one command in the README). |
+| D9 | **No** off-the-shelf VRP/metaheuristic libraries (OR-Tools, PyVRP, HGS, etc.) | PDF Section 7. An ILP solver is allowed only for ground truth on tiny instances. |
+| D10 | Repo is **private**, named `medidrone-cvrp`, no course code / instructor name / student IDs | Keep the assignment solution unsearchable. The seed calculation is written in the report; raw IDs are not kept in the repo. |
 
-## 2. Repo yapısı
+## 2. Repo layout
 
 ```
 medidrone-cvrp/
 ├── ARCHITECTURE.md
-├── README.md                 # her tablo/şekil için birebir komut
+├── AGENTS.md
+├── README.md                 # exact command for every table/figure
 ├── pyproject.toml / requirements.txt
-├── docs/                     # ödev PDF'i
+├── docs/                     # assignment PDF
 ├── data/
 │   ├── benchmarks/           # A-n32-k5.vrp, A-n45-k6.vrp, A-n60-k9.vrp, A-n80-k10.vrp (+ .sol BKS)
 │   ├── tiny/                 # n=7,8,9 + exact optimum
-│   └── medidrone/            # takım instance'ı (seed ile üretilir)
+│   └── medidrone/            # team instance (generated from the seed)
 ├── src/medidrone/
-│   ├── instance.py           # Instance, TSPLIB/CVRPLIB parser, generator'lar
-│   ├── solution.py           # cost(), is_feasible()/check(), format yardımcıları
+│   ├── instance.py           # Instance, TSPLIB/CVRPLIB parser, generators
+│   ├── solution.py           # cost(), check(), format helpers
 │   ├── clarke_wright.py
-│   ├── split.py              # Split DP: sert limit + cezalı K+2 varyant (njit sonra)
-│   ├── ga.py                 # giant tour GA (njit çekirdek)
-│   ├── tabu.py               # TS: hamleler, delta, tabu listesi (njit)
-│   ├── exact.py              # tiny instance: brute force / DP
-│   └── viz.py                # rota çizimi, Boğaz çizgisi, yakınsama
+│   ├── split.py              # Split DP: hard limit + penalized K+2 variant (njit later)
+│   ├── ga.py                 # giant-tour GA (njit core)
+│   ├── tabu.py               # TS: moves, delta, tabu list (njit)
+│   ├── exact.py              # tiny instances: brute force / DP
+│   └── viz.py                # route plots, Bosphorus line, convergence
 ├── experiments/
-│   ├── run_main.py           # 4 benchmark + takım instance, 10 seed
-│   ├── run_tiny.py           # optimum'a ulaşma oranı
-│   ├── run_sensitivity.py    # parametre çalışması
-│   ├── run_scaling.py        # Görev 6: iterasyon süresi vs n, log-log
+│   ├── run_main.py           # 4 benchmarks + team instance, 10 seeds
+│   ├── run_tiny.py           # rate of reaching the optimum
+│   ├── run_sensitivity.py    # parameter study
+│   ├── run_scaling.py        # Task 6: time per iteration vs n, log-log
 │   └── make_figures.py
-├── results/                  # ham CSV'ler (git'te tutulur)
+├── results/                  # raw CSVs (tracked in git)
 ├── tests/
 └── report/
 ```
 
-Sorumluluk ayrımı PDF'in istediği şekilde: parsing/generation · temsil+değerlendirme · CW · GA · TS · deney scriptleri ayrı modüller.
+Separation of concerns as the PDF requires: parsing/generation · representation + evaluation · CW · GA · TS · experiment scripts live in separate modules.
 
-## 3. Ortak arayüz (A ve B buna karşı yazar)
+## 3. Shared interface (A and B code against this)
 
 ```python
 @dataclass(frozen=True)
 class Instance:
     name: str
-    n: int                      # müşteri sayısı
-    Q: int                      # kapasite
-    K: int                      # filo büyüklüğü (en fazla K rota)
-    demand: np.ndarray          # int64, uzunluk n+1, demand[0] = 0
-    dist: np.ndarray            # float64, (n+1, n+1), simetrik, köşegen 0
+    n: int                      # number of customers
+    Q: int                      # capacity
+    K: int                      # fleet size (at most K routes)
+    demand: np.ndarray          # int64, length n+1, demand[0] = 0
+    dist: np.ndarray            # float64, (n+1, n+1), symmetric, zero diagonal
     coords: np.ndarray          # float64, (n+1, 2)
-    side: np.ndarray | None     # medidrone: 0=Avrupa, 1=Asya; benchmark'ta None
+    side: np.ndarray | None     # medidrone: 0=Europe, 1=Asia; None for benchmarks
     bks: float | None           # benchmark BKS
 
-Solution = list[list[int]]      # her rota: müşteri id'leri, depo yok
+Solution = list[list[int]]      # each route: customer ids, no depot
 
 def cost(inst: Instance, sol: Solution) -> float
-def check(inst: Instance, sol: Solution) -> list[str]   # boş liste = feasible
-def load_vrp(path: str) -> Instance                      # nint dist
-def make_medidrone(seed: int) -> Instance                # float dist + P
+def check(inst: Instance, sol: Solution) -> list[str]   # empty list = feasible
+def load_vrp(path: str) -> Instance                      # nint distances
+def make_medidrone(seed: int) -> Instance                # float distances + P
 ```
 
-`check()` bağımsız doğrulayıcıdır: ① her müşteri tam bir kez, ② her rota yükü ≤ Q, ③ rota sayısı ≤ K, ④ maliyeti sıfırdan yeniden hesaplar. **CSV'ye yazılan her çözüm önce `check()`'ten geçer**; geçmezse koşu kaydedilmez, hata verir.
+`check()` is the independent validator: ① every customer exactly once, ② every route load ≤ Q, ③ number of routes ≤ K, ④ cost recomputed from scratch. **Every solution written to the CSV passes `check()` first**; if it fails, the run is not recorded and an error is raised.
 
-Algoritma imzaları:
+Algorithm signatures:
 
 ```python
 clarke_wright(inst) -> Solution
@@ -92,100 +93,102 @@ run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, tra
 # Result: best_sol, best_cost, iters, elapsed, trace: list[(t, best_cost)] | None
 ```
 
-## 4. Algoritma spesifikasyonları
+## 4. Algorithm specifications
 
 ### 4.1 Clarke–Wright
-- Başlangıç: her müşteri için `0→i→0`. Tasarruf `s(i,j) = d(0,i)+d(0,j)−d(i,j)`, tüm çiftler azalan sırada.
-- Birleştirme: i ve j ayrı rotaların **uç** noktalarıysa ve yük toplamı ≤ Q ise birleştir.
-- K'yı aşarsa (CW K'dan fazla rota bırakabilir) → aşan rotalar için onarım adımı gerekir; TS bunu λ-ceza ile kabul eder, GA'ya zaten giant tour olarak girer. CW sonucu infeasible-K ise raporda not düşülür.
-- Karmaşıklık: O(n² log n) (çift sayısı O(n²), sıralama baskın).
+- Start: one route `0→i→0` per customer. Savings `s(i,j) = d(0,i)+d(0,j)−d(i,j)`, all pairs in decreasing order.
+- Merge: join if i and j are **endpoints** of different routes and the combined load ≤ Q.
+- If it exceeds K (CW can leave more than K routes) → a repair step is needed for the extra routes; TS accepts this through the λ-penalty, and the GA receives it as a giant tour anyway. If the CW result is K-infeasible, note it in the report.
+- Complexity: O(n² log n) (O(n²) pairs, sorting dominates).
 
-### 4.2 Split (cezalı, K+2 katman — bkz. D3)
-- Giant tour `T[1..n]`. DAG düğümleri: `0..n` (pozisyon). `(i, j)` arkı = `T[i+1..j]` tek rota; geçerliyse `load ≤ Q`. Arc maliyeti: `d(0,T[i+1]) + Σ d(T[k],T[k+1]) + d(T[j],0)`, ardışık toplam kümülatif dizilerle O(1).
-- Rekürrans: `V[k][j] = min_{i<j, load(i+1..j) ≤ Q} V[k-1][i] + cost(i,j)`, `V[0][0]=0`. Sert limit: cevap `min_{k≤K} V[k][n]` (`split`, bulunamazsa None). Cezalı: `R = K+2`, cevap `min_{k≤R} V[k][n] + P·max(0, k−K)` (`split_penalized`).
-- Karmaşıklık: filosuz O(n·L) (iç döngü yük ≤ Q olunca erken kırılır, `L` ≤ rota başına max müşteri), en kötü O(n²). R katmanlı O(R·n·L), cezalı varyant R = K+2.
-- Ceza P: GA'da ortalama rota maliyeti mertebesinde bir değer (sabit; tune edilecek parametre, raporlanır).
-- Geri izleme için `pred[k][j]` saklanır.
+### 4.2 Split (penalized, K+2 layers — see D3)
+- Giant tour `T[1..n]`. DAG nodes: `0..n` (positions). Arc `(i, j)` = route `T[i+1..j]`; present iff `load ≤ Q`. Arc cost: `d(0,T[i+1]) + Σ d(T[k],T[k+1]) + d(T[j],0)`, O(1) via a prefix sum of consecutive legs.
+- Recurrence: `V[k][j] = min_{i<j, load(i+1..j) ≤ Q} V[k-1][i] + cost(i,j)`, `V[0][0]=0`. Hard limit: answer `min_{k≤K} V[k][n]` (`split`, None if none exists). Penalized: `R = K+2`, answer `min_{k≤R} V[k][n] + P·max(0, k−K)` (`split_penalized`).
+- Complexity: unlimited fleet O(n·L) (the inner loop breaks early once load > Q, `L` ≤ max customers per route), worst case O(n²). With R layers O(R·n·L); the penalized variant uses R = K+2.
+- Penalty P: in the GA, a value of the order of the average route cost (constant; a tunable parameter, reported).
+- `pred[k][j]` is stored for backtracking.
 
 ### 4.3 GA
-- Kromozom: n müşterinin permütasyonu (giant tour). Fitness: `split_penalized` fitness'ı (mesafe + P·fazla rota). En iyi birey K-feasible değilse çözüm raporlanmaz; elitist en iyi K-feasible birey ayrıca tutulur.
-- Seçilim: ikili turnuva. Çaprazlama: OX. Mutasyon: swap/inversion/insertion (olasılık parametre).
-- Yerine koyma: μ+λ benzeri, elitizm (en iyi k birey korunur), **kopya (aynı fitness/tour) reddedilir**.
-- Başlangıç popülasyonu: rastgele permütasyonlar + CW çözümünün giant tour'a açılmış hâli (seed birey).
-- Tune edilecekler: popülasyon boyutu, çaprazlama oranı, mutasyon oranı, elit sayısı.
-- Opsiyonel (bonus): memetik — yavruya rota içi 2-opt.
-- Bir nesil maliyeti: `P · (O((K+2)·n·L) Split + O(n) operatör)`; raporda türetilecek.
+- Chromosome: permutation of the n customers (giant tour). Fitness: the `split_penalized` fitness (distance + P·extra routes). If the best individual is not K-feasible, the solution is not reported; the elitist best K-feasible individual is tracked separately.
+- Selection: binary tournament. Crossover: OX. Mutation: swap/inversion/insertion (probability is a parameter).
+- Replacement: μ+λ-like, elitism (best k individuals kept), **duplicates (same fitness/tour) rejected**.
+- Initial population: random permutations + the CW solution flattened into a giant tour (seed individual).
+- To tune: population size, crossover rate, mutation rate, number of elites.
+- Optional (bonus): memetic — intra-route 2-opt on offspring.
+- Cost of one generation: `P · (O((K+2)·n·L) Split + O(n) operators)`; to be derived in the report.
 
 ### 4.4 Tabu Search
-- Başlangıç: CW. Hamleler (≥3, hedef 4): **relocate, swap, 2-opt (rota içi), 2-opt\***.
-- **Delta O(1)**, örnek (relocate: `i`, `p→i→s` konumundan `a→b` arasına):
-  `Δ = d(p,s) + d(a,i) + d(i,b) − d(p,i) − d(i,s) − d(a,b)`; yük farkı `±q_i` ile λ-ceza terimi güncellenir.
-- Tabu listesi: **çıkarılan arklar** (veya hareket eden müşteri + yeni rota çifti — B karar verir, raporda yazılır). Tenure rastgele aralıkta `[tmin, tmax]`.
-- Aday liste: her müşteri için en yakın `m` komşu (neighborhood size parametresi).
-- Aspirasyon: tabu hamle, feasible yeni global en iyiyi veriyorsa serbest.
-- Ceza: `f = cost + λ · overload`; λ adaptif (D4).
-- Durma: wall-clock. Raporlanır: tenure, aday liste boyu, λ başlangıç/adaptasyon adımı.
-- Bir iterasyon: O(|aday hamle|) delta + O(1)/O(rota uzunluğu) uygulama; tam yeniden değerlendirmeyle O(n) karşılaştırma Görev 6'da gösterilir.
+- Start: CW. Moves (≥3, target 4): **relocate, swap, 2-opt (intra-route), 2-opt\***.
+- **O(1) delta**, example (relocate customer `i`, from between `p→i→s` into the arc `a→b`):
+  `Δ = d(p,s) + d(a,i) + d(i,b) − d(p,i) − d(i,s) − d(a,b)`; the load change `±q_i` updates the λ-penalty term.
+- Tabu list: **removed arcs** (or moved customer + new route pair — B decides and writes it in the report). Tenure is random in `[tmin, tmax]`.
+- Candidate list: the `m` nearest neighbours of each customer (the neighborhood-size parameter).
+- Aspiration: a tabu move is allowed if it yields a feasible new global best.
+- Penalty: `f = cost + λ · overload`; λ adaptive (D4).
+- Stopping: wall-clock. Reported: tenure, candidate list size, initial λ and adaptation step.
+- One iteration: O(|candidate moves|) delta evaluations + O(1)/O(route length) to apply; the O(n) comparison with full re-evaluation is shown in Task 6.
 
-## 5. Veri kuralları
+## 5. Data rules
 
 ### Benchmark (CVRPLIB Set A)
-A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10. BKS'yi CVRPLIB'den **kendin doğrula** (aklımdaki: 784 / 944 / 1354 / 1763 — doğrulanmadan kullanılmaz). Parser'ı sıfırdan yaz. `nint(x) = int(x + 0.5)`.
+A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10. **Verify the BKS yourself** on CVRPLIB (from memory: 784 / 944 / 1354 / 1763 — not to be used before verification). Write the parser from scratch. `nint(x) = int(x + 0.5)`.
 
-### MediDrone takım instance'ı
-- Seed = takım üyelerinin öğrenci numaralarının **son 4 hanelerinin toplamı** (hesap raporda; repoda ham numara yok).
-- 1000×1000 kare, depo (500, 500). **Depo x=500 → Asya tarafı (x ≥ 500)**; bu yüzden Avrupa'daki her müşteri depoya P öder.
-- n=100: 4–6 küme + ~%20 uniform. `q_i ~ U{1..30}`, `Q=100`, `K = ⌈Σq/Q⌉ + 1`.
+### MediDrone team instance
+- Seed = the sum of the **last four digits of the team members' student IDs** (the calculation is in the report; raw IDs are not in the repo).
+- 1000×1000 square, depot (500, 500). **Depot x=500 → Asian side (x ≥ 500)**; so every customer on the European side pays P to reach the depot.
+- n=100: 4–6 clusters + ~20% uniform. `q_i ~ U{1..30}`, `Q=100`, `K = ⌈Σq/Q⌉ + 1`.
 - `d(i,j) = Euclid(i,j) + P·[side(i) ≠ side(j)]`, `P = 150`.
-- Boğaz metrik kanıtı (Görev 1.4): `i,j` farklı tarafta ise `k` ikisinden birinin tarafında → `d(i,k)+d(k,j)` en az bir `P` içerir → `d'(i,k)+d'(k,j) ≥ d(i,j)+P = d'(i,j)`. Aynı taraftaysa LHS'te P yok, orijinal üçgen eşitsizliği yeterli.
-- Not: `nint` üçgen eşitsizliğini küçük farklarla bozabilir; benchmark metrik varsayımı DP/Split için gerekli değil, yalnız CW'nin tasarruf mantığında kullanılır. Raporda belirtilir.
+- Bosphorus metric proof (Task 1.4): if `i,j` are on different sides, `k` is on the side of one of them → `d(i,k)+d(k,j)` contains at least one `P` → `d'(i,k)+d'(k,j) ≥ d(i,j)+P = d'(i,j)`. If they are on the same side, there is no P on the left-hand side and the original triangle inequality suffices.
+- Note: `nint` can break the triangle inequality by small amounts; the metric assumption is not needed for the DP/Split on benchmarks, only for the savings logic of CW. State this in the report.
 
 ### Tiny
-n = 7, 8, 9 (en az 3 instance). Kesin optimum: brute force / DP (set-partition + TSP DP) veya ILP (yalnızca burada izinli). GA ve TS 10 koşuda kaç kez optimuma ulaştı → tablo.
+n = 7, 8, 9 (at least 3 instances). Exact optimum: brute force / DP (set partition + TSP DP) or ILP (allowed only here). Table: how many of 10 runs each of GA and TS reached the optimum.
 
-## 6. Deney protokolü
+## 6. Experimental protocol
 
-- 10 seed/instance/algoritma, seed'ler CSV'ye kaydedilir. Aynı bütçe (D7), donanım raporlanır.
-- Paralel koşturma yalnız fiziksel çekirdek sayısı kadar; adalet için çekirdek aşırı abonelik yok.
-- Raporlanan: best / mean / std / runtime / gap%. `Gap = 100·(Cost − BKS)/BKS`.
-- Grafikler: yakınsama (≥1 orta instance, GA vs TS), takım instance rota haritası (rota başına renk, Boğaz çizgisi, kaç rota geçiyor), parametre duyarlılığı (≥1: tabu tenure vs gap veya mutasyon oranı vs çeşitlilik), Görev 6 log-log eğim.
-- Bonus: Wilcoxon signed-rank (GA vs TS), memetik GA, yaklaşım algoritması paragrafı.
+- 10 seeds/instance/algorithm, seeds recorded in the CSV. Same budget (D7), hardware reported.
+- Run in parallel only up to the number of physical cores; no core oversubscription, for fairness.
+- Reported: best / mean / std / runtime / gap%. `Gap = 100·(Cost − BKS)/BKS`.
+- Plots: convergence (≥1 medium instance, GA vs TS), route map of the team instance (one colour per route, Bosphorus line, how many routes cross), parameter sensitivity (≥1: tabu tenure vs gap or mutation rate vs diversity), Task 6 log-log slope.
+- Bonus: Wilcoxon signed-rank (GA vs TS), memetic GA, approximation algorithms paragraph.
 
-**CSV şeması** (`results/runs.csv`): `instance, algo, seed, params_id, cost, bks, gap_pct, time_s, iters, feasible, hardware`.
+**CSV schema** (`results/runs.csv`): `instance, algo, seed, params_id, cost, bks, gap_pct, time_s, iters, feasible, hardware`.
 
-## 7. Roller
+## 7. Roles
 
-| Kişi | Alan | Dosyalar |
+| Person | Area | Files |
 |---|---|---|
-| **A** | Çekirdek + GA | `instance.py`, `solution.py`, `clarke_wright.py`, `split.py`, `ga.py`, `exact.py` (tiny) |
-| **B** | Tabu Search | `tabu.py`, TS parametre çalışması |
-| **C** | Teori + deney + rapor | M1, Görev 1, `viz.py`, `experiments/*`, rapor, slayt |
+| **A** | Core + GA | `instance.py`, `solution.py`, `clarke_wright.py`, `split.py`, `ga.py`, `exact.py` (tiny) |
+| **B** | Tabu Search | `tabu.py`, TS parameter study |
+| **C** | Theory + experiments + report | M1, Task 1, `viz.py`, `experiments/*`, report, slides |
 
-- Arayüz (Bölüm 3) ilk gün kilitlenir; B, A'nın çekirdeği gelene kadar `check/cost` için geçici stub'la çalışır.
-- Haftalık 30 dk "birbirine anlat" oturumu: savunmada herkes her şeyi açıklayabilmeli (soru bireysel).
-- Katkı tablosu (Ek A) ve AI kullanım beyanı (Ek B, 2–3 örnek prompt) baştan tutulur — son güne bırakılmaz.
+Full ownership and handoff rules: `AGENTS.md`.
 
-## 8. Takvim
+- The interface (Section 3) is locked on day one; until A's core arrives, B works against a temporary stub for `check/cost`.
+- Weekly 30-minute "explain it to each other" session: everyone must be able to explain everything at the defense (questions are individual).
+- Keep the contribution table (Appendix A) and the AI usage statement (Appendix B, 2–3 example prompts) from the start — do not leave them to the last day.
 
-| Tarih | Hedef |
+## 8. Timeline
+
+| Date | Goal |
 |---|---|
-| 28–30 Kas | Arayüz kilidi · A: parser/evaluator/checker · C: M1 (teori taslağı, seed hesabı, instance grafiği) |
-| 1–4 Ara | A: CW + Split + GA → **M2 demosu (A-n32-k5)** · B: TS (stub'la) · C: tiny + deney altyapısı |
-| 5–8 Ara | B: TS tamam · A: GA tune · C: Görev 6 scriptleri |
-| 9–11 Ara | Tam deney koşusu, parametre çalışması, grafikler (hata çıkarsa yeniden koşma payı) |
-| 12–13 Ara | Rapor, slayt, README, Ek A/B · **13 Ara 23:59 teslim** |
+| 28–30 Nov | Interface lock · A: parser/evaluator/checker · C: M1 (theory draft, seed calculation, instance plot) |
+| 1–4 Dec | A: CW + Split + GA → **M2 demo (A-n32-k5)** · B: TS (against the stub) · C: tiny + experiment infrastructure |
+| 5–8 Dec | B: TS done · A: GA tuning · C: Task 6 scripts |
+| 9–11 Dec | Full experiment run, parameter study, plots (leave room to re-run if a bug shows up) |
+| 12–13 Dec | Report, slides, README, Appendix A/B · **submit 13 Dec 23:59** |
 
-## 9. Test ve doğrulama kuralları
+## 9. Testing and validation rules
 
-- `check()` için birim testler: her müşteri eksik/çift, kapasite aşımı, K aşımı, yanlış maliyet.
-- Split: bilinen giant tour'larda elle doğrulanmış çıktı; her kesim şeklini deneyen brute force ile karşılaştır (hem `split` hem `split_penalized`, `tests/test_split.py`); A-n45-k6 rastgele tour'larının sonlu fitness aldığını test et.
-- Delta testi: rastgele çözüm + rastgele hamle için `delta == cost(yeni) − cost(eski)`.
-- Tiny instance'larda GA/TS sonucu ≥ exact optimum (altına inemez; inerse bug).
-- Veri sızıntısı / split uyarıları ML'e özgü; burada karşılığı: **tuning'i test seed'leriyle yapma**. Parametre ayarı için ayrı seed kümesi (örn. 1000+), final koşular farklı seed kümesi (örn. 1–10).
+- Unit tests for `check()`: missing/duplicate customer, capacity overflow, K overflow, wrong cost.
+- Split: hand-verified output on known giant tours; compare against a brute force that tries every cut (both `split` and `split_penalized`, `tests/test_split.py`); test that random A-n45-k6 tours get a finite fitness.
+- Delta test: for a random solution + random move, `delta == cost(new) − cost(old)`.
+- On tiny instances GA/TS results are ≥ the exact optimum (they cannot go below it; if they do, it is a bug).
+- Data-leakage / split warnings are ML-specific; the equivalent here is: **do not tune on the test seeds**. Use a separate seed set for parameter tuning (e.g. 1000+) and a different one for the final runs (e.g. 1–10).
 
-## 10. Açık maddeler
+## 10. Open items
 
-- [ ] BKS değerleri CVRPLIB'den doğrulanacak (A).
-- [ ] TS tabu listesinin içeriği (ark / müşteri+rota) — B seçer, rapora yazar.
-- [ ] CW'nin K'dan fazla rota bırakması durumunun işlenişi.
-- [ ] Deney donanımı sabitlenecek (aynı makine).
+- [ ] Verify the BKS values on CVRPLIB (A). The `.vrp` COMMENT lines disagree with what I remember for A-n60-k9 (1408 vs 1354) and A-n80-k10 (1764 vs 1763); plan: keep BKS values in `data/benchmarks/bks.csv`.
+- [ ] Contents of the TS tabu list (arc / customer+route) — B chooses, writes it in the report.
+- [ ] How to handle CW leaving more than K routes (observed: 7 routes on A-n45-k6 with K=6).
+- [ ] Fix the experiment hardware (same machine).
