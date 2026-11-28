@@ -162,3 +162,10 @@ Worst case `L = n` gives `O(M · K · n²)`. When the capacity is tight, `L ≈ 
   (6 paired seeds, 30 s; worse on A-n45-k6).
 - With the plain GA (no local search) the plateau is the observed result of this implementation and budget.
   The effect of local search on offspring (memetic GA, bonus) was not tested.
+- One-factor-at-a-time parameter study (`scripts/tune_ga.py`, `results/ga_tuning.csv`; tuning seeds 1000-1004, 20 s per run,
+  6 runs in parallel on 8 logical cores, so generation counts are lower than for a run alone). Mean gap to the best known value,
+  default (pop 50, p_mut 0.2, p_cx 0.9, P = average CW route cost): A-n32-k5 5.54 %, A-n45-k6 3.77 %.
+  On A-n32-k5 every setting ends between 5.48 % and 5.89 % and the best cost is 827 for all of them.
+  On A-n45-k6 only extreme settings hurt: population 200 (4.81 %, only 64 generations in 20 s) and mutation rate 0.8 (4.41 %).
+  P at a quarter of the default gave the lowest mean (3.28 %) but with a standard deviation of 0.64 over 5 seeds, which does not
+  separate it from the default. The default is kept for the final runs.
