@@ -18,3 +18,11 @@ Tiny ground-truth instances (7, 8, 9 customers, optimum in the COMMENT line) are
 `data/medidrone/medidrone-n100.json` is generated once from the team seed and committed; load it with
 `medidrone.instance.load_medidrone()`. Do not regenerate it on another machine (random streams can differ between numpy versions).
 To rewrite it: `PYTHONPATH=src .venv/bin/python -m medidrone.instance`.
+
+## M2 demo
+
+Clarke-Wright and the GA on one instance, with the independent feasibility check:
+
+```
+PYTHONPATH=src .venv/bin/python scripts/demo_m2.py data/benchmarks/A-n32-k5.vrp --time 10 --seed 1
+```

@@ -57,7 +57,7 @@ Until A's part arrives, B may use a temporary draft of `Result`, but keep it ins
 - One branch per role: `a/core-ga`, `b/tabu`, `c/experiments`. Changes reach `main` via PR; at least one other person reviews.
 - Since file ownership is separate per branch, no conflicts are expected. If one appears, it is in a shared file; ask its owner.
 - Agents do not run `git commit` / `git push`; a human does (or explicitly asks the agent to). An agent may stage changes and propose a commit message.
-- No `Co-Authored-By: Claude` trailer in commit messages (the repo keeps the GitHub contributor list clean).
+- A `Co-Authored-By` trailer for the AI tool in commit messages is each person's own choice (role A's commits carry one). Declare AI use in Appendix B either way.
 - The repo is private. Course code, instructor name and student IDs are not written into the repo.
 
 ## 5. Session flow (for every agent)
