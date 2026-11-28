@@ -89,3 +89,16 @@ def test_best_value_comment(tmp_path):
     p = tmp_path / "T-n5-k2.vrp"
     p.write_text(VRP.replace("Optimal value: 20", "Best value: 21"))
     assert load_vrp(str(p)).bks == 21.0
+
+
+def test_bks_csv_overrides_header(tmp_path):
+    (tmp_path / "bks.csv").write_text("name,bks,source\nT-n5-k2,99,test\n")
+    p = tmp_path / "T-n5-k2.vrp"
+    p.write_text(VRP)                                   # header says Optimal value: 20
+    assert load_vrp(str(p)).bks == 99.0
+
+
+@pytest.mark.skipif(not os.path.exists("data/benchmarks/bks.csv"), reason="benchmarks not downloaded")
+def test_benchmark_bks_values():
+    got = {n: load_vrp(f"data/benchmarks/{n}.vrp").bks for n in ["A-n32-k5", "A-n45-k6", "A-n60-k9", "A-n80-k10"]}
+    assert got == {"A-n32-k5": 784.0, "A-n45-k6": 944.0, "A-n60-k9": 1354.0, "A-n80-k10": 1763.0}

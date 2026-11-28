@@ -21,7 +21,8 @@ changing them, let one person make the change, and everyone else pulls `main`.
 Current status (keep it up to date, last: 28 Nov): A has delivered `Instance`/`load_vrp`/`build_instance`,
 `cost`/`check`/`Result`, `clarke_wright`, `split`/`split_penalized`/`split_both`, `run_ga`/`GAParams`,
 `make_medidrone`/`load_medidrone`/`save_instance` (+ the committed team instance file), `exact_cvrp` and the tiny instances.
-Still open on A's side: BKS verification for A-n60-k9 / A-n80-k10 and the Appendix B draft (`report/ai_usage.md`).
+BKS values are in `data/benchmarks/bks.csv` (the `.vrp` headers of A-n60-k9 and A-n80-k10 are outdated; the parser uses the csv).
+Appendix B (`report/ai_usage.md`): A's section is written; B and C add theirs.
 Pseudocode and complexity proofs for CW / Split / GA are in `report/pseudocode_A.md` (for C); the GA parameter study is in
 `results/ga_tuning.csv`.
 

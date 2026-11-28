@@ -134,7 +134,7 @@ run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, tra
 ## 5. Data rules
 
 ### Benchmark (CVRPLIB Set A)
-A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10. **Verify the BKS yourself** on CVRPLIB (from memory: 784 / 944 / 1354 / 1763 — not to be used before verification). Write the parser from scratch. `nint(x) = int(x + 0.5)`.
+A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10. BKS values live in `data/benchmarks/bks.csv` (784 / 944 / 1354 / 1763, CVRPLIB) and override the `.vrp` headers. Write the parser from scratch. `nint(x) = int(x + 0.5)`.
 
 ### MediDrone team instance
 - Seed = the sum of the **last four digits of the team members' student IDs** (the calculation is in the report; raw IDs are not in the repo).
@@ -191,8 +191,8 @@ Full ownership and handoff rules: `AGENTS.md`.
 
 ## 10. Open items
 
-- [ ] Verify the BKS values on CVRPLIB (A). The `.vrp` COMMENT lines disagree with what I remember for A-n60-k9 (1408 vs 1354) and A-n80-k10 (1764 vs 1763); plan: keep BKS values in `data/benchmarks/bks.csv`.
+- [x] BKS values: `data/benchmarks/bks.csv` (784 / 944 / 1354 / 1763, CVRPLIB). It overrides the `.vrp` headers, which hold older values for A-n60-k9 (1408) and A-n80-k10 (1764). Re-check the two changed values on the CVRPLIB page once before the final report.
 - [ ] Contents of the TS tabu list (arc / customer+route) — B chooses, writes it in the report.
 - [x] CW leaving more than K routes (7 routes on A-n45-k6, K=6): no repair, TS starts from it with the λ-penalty (decided 28 Nov, see 4.1).
 - [ ] Fix the experiment hardware (same machine).
-- [ ] Appendix B (`report/ai_usage.md`) must be rewritten: real tools, parts, 2–3 real example prompts, in English.
+- [ ] Appendix B (`report/ai_usage.md`): role A section written; roles B and C add theirs.

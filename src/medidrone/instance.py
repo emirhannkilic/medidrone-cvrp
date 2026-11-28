@@ -1,6 +1,8 @@
 """CVRP instance + TSPLIB/CVRPLIB parser."""
+import csv
 import json
 import math
+import os
 import re
 from dataclasses import dataclass, replace
 
@@ -36,6 +38,16 @@ def build_instance(name, coords, demand, Q, K, nint=False, side=None, bks=None) 
     if (demand[1:] <= 0).any() or (demand[1:] > Q).any():
         raise ValueError("every customer demand must be in [1, Q]")
     return Instance(name, n, int(Q), int(K), demand, euclid_matrix(coords, nint), coords, side, bks)
+
+
+def _bks_table(path: str) -> dict[str, float]:
+    """Best-known values from a bks.csv next to the .vrp file (name,bks,source). They override the file header,
+    which for some CVRPLIB files holds an older value (A-n60-k9: 1408 instead of 1354)."""
+    f = os.path.join(os.path.dirname(path), "bks.csv")
+    if not os.path.exists(f):
+        return {}
+    with open(f, newline="") as fh:
+        return {r["name"]: float(r["bks"]) for r in csv.DictReader(fh)}
 
 
 def load_vrp(path: str) -> Instance:
@@ -83,7 +95,7 @@ def load_vrp(path: str) -> Instance:
         int(header["CAPACITY"]),
         int(m.group(1)),
         nint=True,
-        bks=float(b.group(1)) if b else None,
+        bks=_bks_table(path).get(name, float(b.group(1)) if b else None),
     )
 
 

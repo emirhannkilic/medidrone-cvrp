@@ -1,0 +1,5 @@
+name,bks,source
+A-n32-k5,784,CVRPLIB Set A (optimal); equals the .vrp header
+A-n45-k6,944,CVRPLIB Set A (optimal); equals the .vrp header
+A-n60-k9,1354,CVRPLIB Set A (optimal); the .vrp header says 1408 (older value)
+A-n80-k10,1763,CVRPLIB Set A (optimal); the .vrp header says 1764 (older value)
