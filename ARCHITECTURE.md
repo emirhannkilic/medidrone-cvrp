@@ -35,11 +35,11 @@ medidrone-cvrp/
 ├── docs/                     # assignment PDF
 ├── data/
 │   ├── benchmarks/           # A-n32-k5.vrp, A-n45-k6.vrp, A-n60-k9.vrp, A-n80-k10.vrp (+ .sol BKS)
-│   ├── tiny/                 # n=7,8,9 + exact optimum
+│   ├── tiny/                 # T-n8-k3, T-n9-k3, T-n10-k3 (7/8/9 customers; optimum in the COMMENT line)
 │   └── medidrone/            # team instance (generated from the seed)
 ├── src/medidrone/
 │   ├── instance.py           # Instance, TSPLIB/CVRPLIB parser, generators
-│   ├── solution.py           # cost(), check(), format helpers
+│   ├── solution.py           # cost(), check(), Result
 │   ├── clarke_wright.py
 │   ├── split.py              # Split DP: hard limit + penalized K+2 variant (njit later)
 │   ├── ga.py                 # giant-tour GA (njit core)
@@ -79,7 +79,9 @@ Solution = list[list[int]]      # each route: customer ids, no depot
 def cost(inst: Instance, sol: Solution) -> float
 def check(inst: Instance, sol: Solution) -> list[str]   # empty list = feasible
 def load_vrp(path: str) -> Instance                      # nint distances
-def make_medidrone(seed: int) -> Instance                # float distances + P
+def make_medidrone(seed: int = TEAM_SEED) -> Instance    # float distances + P (generator, run once)
+def load_medidrone(path=MEDIDRONE_PATH) -> Instance      # loads the committed team instance (use this)
+def exact_cvrp(inst) -> tuple[float, Solution] | None    # tiny instances only (Held-Karp + subset partition)
 ```
 
 `check()` is the independent validator: ① every customer exactly once, ② every route load ≤ Q, ③ number of routes ≤ K, ④ cost recomputed from scratch. **Every solution written to the CSV passes `check()` first**; if it fails, the run is not recorded and an error is raised.
@@ -88,9 +90,10 @@ Algorithm signatures:
 
 ```python
 clarke_wright(inst) -> Solution
-run_ga(inst, seed: int, time_limit: float, params: GAParams, trace: bool=False) -> Result
+run_ga(inst, seed: int, time_limit: float, params: GAParams | None = None, trace: bool = False, callback=None) -> Result
 run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, trace: bool=False) -> Result
-# Result: best_sol, best_cost, iters, elapsed, trace: list[(t, best_cost)] | None
+# Result (solution.py): best_sol (best K-feasible solution, None if none was found), best_cost (inf then),
+#                        iters, elapsed, trace: list[(t, best K-feasible cost)] | None
 ```
 
 ## 4. Algorithm specifications
@@ -109,12 +112,12 @@ run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, tra
 - `pred[k][j]` is stored for backtracking.
 
 ### 4.3 GA
-- Chromosome: permutation of the n customers (giant tour). Fitness: the `split_penalized` fitness (distance + P·extra routes). If the best individual is not K-feasible, the solution is not reported; the elitist best K-feasible individual is tracked separately.
+- Chromosome: permutation of the n customers (giant tour). Fitness: the `split_penalized` fitness (distance + P·extra routes). The reported incumbent is the best <=K cut of any evaluated tour: `split_both` returns it next to the penalized winner (the winner may use K+1 routes although a <=K cut exists, so taking the incumbent from the winner would miss solutions).
 - Selection: binary tournament. Crossover: OX. Mutation: swap/inversion/insertion (probability is a parameter).
 - Replacement: μ+λ-like, elitism (best k individuals kept), **duplicates (same fitness/tour) rejected**.
 - Initial population: random permutations + the CW solution flattened into a giant tour (seed individual).
-- To tune: population size, crossover rate, mutation rate, number of elites.
-- Optional (bonus): memetic — intra-route 2-opt on offspring.
+- To tune: population size, crossover rate, mutation rate, penalty P. There is no separate elite count: (μ+λ) selection already keeps the best individuals.
+- Optional (bonus): memetic — intra-route 2-opt on offspring. **Not done for M2 (decision 28 Nov): the plain GA is kept.** Observed: on A-n32-k5 it plateaus at 827 (5.5% gap, seed 3); by generation 200 all 50 individuals decode to the same route plan, and decoded-plan dedupe + random immigrants did not help (6 paired seeds). Report this as an observed plateau of this implementation and budget.
 - Cost of one generation: `P · (O((K+2)·n·L) Split + O(n) operators)`; to be derived in the report.
 
 ### 4.4 Tabu Search
@@ -142,7 +145,7 @@ A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10. **Verify the BKS yourself** on CVRPLIB 
 - Note: `nint` can break the triangle inequality by small amounts; the metric assumption is not needed for the DP/Split on benchmarks, only for the savings logic of CW. State this in the report.
 
 ### Tiny
-n = 7, 8, 9 (at least 3 instances). Exact optimum: brute force / DP (set partition + TSP DP) or ILP (allowed only here). Table: how many of 10 runs each of GA and TS reached the optimum.
+n = 7, 8, 9 (three instances: `data/tiny/T-n8-k3.vrp`, `T-n9-k3.vrp`, `T-n10-k3.vrp`, synthetic, fixed seeds 7/8/9, optima 333 / 352 / 327 in the COMMENT line). Exact optimum from `exact_cvrp` (Held-Karp per subset + subset partition), cross-checked by enumerating all permutations with Split. Table: how many of 10 runs each of GA and TS reached the optimum.
 
 ## 6. Experimental protocol
 
@@ -192,3 +195,4 @@ Full ownership and handoff rules: `AGENTS.md`.
 - [ ] Contents of the TS tabu list (arc / customer+route) — B chooses, writes it in the report.
 - [ ] How to handle CW leaving more than K routes (observed: 7 routes on A-n45-k6 with K=6).
 - [ ] Fix the experiment hardware (same machine).
+- [ ] Appendix B (`report/ai_usage.md`) must be rewritten: real tools, parts, 2–3 real example prompts, in English.

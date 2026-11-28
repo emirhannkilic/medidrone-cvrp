@@ -18,8 +18,11 @@ Every file has exactly one owner. **Do not edit someone else's file**: if you ne
 Shared files (`ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `requirements.txt`, `pyproject.toml`): tell the team before
 changing them, let one person make the change, and everyone else pulls `main`.
 
-Current status (keep it up to date): A has delivered `Instance`/`load_vrp`/`build_instance`, `cost`/`check`,
-`clarke_wright`, `split`/`split_penalized`. Not yet from A: `ga.py`, `make_medidrone`, `exact.py`, the `Result` dataclass.
+Current status (keep it up to date, last: 28 Nov): A has delivered `Instance`/`load_vrp`/`build_instance`,
+`cost`/`check`/`Result`, `clarke_wright`, `split`/`split_penalized`/`split_both`, `run_ga`/`GAParams`,
+`make_medidrone`/`load_medidrone`/`save_instance` (+ the committed team instance file), `exact_cvrp` and the tiny instances.
+Still open on A's side: BKS verification for A-n60-k9 / A-n80-k10, the CW-leaves-more-than-K-routes decision,
+pseudocode for CW / Split / GA (for C), and the Appendix B draft (`report/ai_usage.md`).
 
 ## 2. Handoffs from A to B and C (the contract)
 
@@ -27,11 +30,10 @@ Interfaces are in `ARCHITECTURE.md` Section 3. Who is waiting for what:
 
 | Who is waiting | For what | Status |
 |---|---|---|
-| B, C | `Instance`, `load_vrp`, `cost`, `check` | ready |
+| B, C | `Instance`, `load_vrp`, `cost`, `check`, `Result` (`best_sol` is None when no K-feasible solution was found) | ready |
 | B | `clarke_wright(inst)` (TS starting solution) | ready |
-| B, C | `Result` dataclass (`best_sol, best_cost, iters, elapsed, trace`) | **A will do it** (first task, before the GA) |
-| C | `make_medidrone(seed)`, tiny instances + `exact.py` | A will do it |
-| C | `run_ga(...)` | A will do it, signature in `ARCHITECTURE.md` Section 3 |
+| C | Team instance: `load_medidrone()` (committed file `data/medidrone/medidrone-n100.json`; do not regenerate it). Tiny instances `data/tiny/T-n{8,9,10}-k3.vrp` with the optimum in the COMMENT line, `exact_cvrp(inst)` | ready |
+| C | `run_ga(inst, seed, time_limit, params=None, trace=False, callback=None)` | ready, signature in `ARCHITECTURE.md` Section 3 |
 | C | `run_ts(...)` | B will do it, signature in `ARCHITECTURE.md` Section 3 |
 
 If you need to change a signature, ask the team first, update `ARCHITECTURE.md`, then change the code.
@@ -43,7 +45,7 @@ Until A's part arrives, B may use a temporary draft of `Result`, but keep it ins
 - Benchmark distances use `nint`, the team instance uses floats. Do not compute distances yourself, use `inst.dist`.
 - No off-the-shelf VRP/metaheuristic libraries (OR-Tools, PyVRP, HGS, jMetal...). Our own code only.
 - Every reported solution passes `check()` first. If `check()` returns errors, the result is not written to the CSV.
-- Tuning seeds are 1000+, final runs use 1–10. Never mix them.
+- Tuning seeds are 1000+, final runs use 1–10. Never mix them. The team seed (11019) is used only inside `make_medidrone`; it is not an algorithm seed.
 - Python 3.12, `.venv`. Tests: `.venv/bin/pytest`. Every new behaviour gets a test (delta == full recomputation, Split == brute force, etc.).
 - Small steps, no big one-shot rewrites. Code and tests arrive together.
 - Write code in the module **you own**; import other people's modules, never copy them.
