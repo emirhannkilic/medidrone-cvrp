@@ -90,3 +90,25 @@ def split_penalized(inst: Instance, tour: list[int], penalty: float, extra: int 
         return None
     c = float(V[k_best][n])
     return c + penalty * max(0, k_best - K), c, _routes(tour, pred, k_best)
+
+
+def split_both(inst: Instance, tour: list[int], penalty: float, extra: int = 2):
+    """One DP, two answers: the penalized winner and the best split with at most K routes.
+
+    Returns None if the tour cannot be cut into K+extra routes; otherwise
+    (fitness, cost, routes, feasible) where feasible = (cost, routes) of the cheapest cut using
+    <= K routes, or None if there is none. The penalized winner may use K+1 routes even though a
+    cheaper-to-report K-route cut exists, so the incumbent must be taken from `feasible`.
+    """
+    n, K = inst.n, inst.K
+    R = min(K + extra, n)
+    V, pred = _dp(inst, tour, R)
+    k_pen = min(range(1, R + 1), key=lambda k: V[k][n] + penalty * max(0, k - K))
+    if V[k_pen][n] == math.inf:
+        return None
+    c = float(V[k_pen][n])
+    feasible = None
+    k_f = min(range(1, min(K, R) + 1), key=lambda k: V[k][n])
+    if V[k_f][n] < math.inf:
+        feasible = (float(V[k_f][n]), _routes(tour, pred, k_f))
+    return c + penalty * max(0, k_pen - K), c, _routes(tour, pred, k_pen), feasible

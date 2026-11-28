@@ -1,4 +1,6 @@
 """Solution = list of routes; each route is a list of customer ids (depot 0 implicit)."""
+from dataclasses import dataclass
+
 from .instance import Instance
 
 Solution = list[list[int]]
@@ -38,3 +40,13 @@ def check(inst: Instance, sol: Solution) -> list[str]:
     if missing:
         errors.append(f"customers never visited: {sorted(missing)}")
     return errors
+
+
+@dataclass
+class Result:
+    """Outcome of one GA/TS run. best_sol is the best K-feasible solution found (None if none was found)."""
+    best_sol: Solution | None
+    best_cost: float                                  # math.inf when best_sol is None
+    iters: int                                        # generations (GA) / iterations (TS)
+    elapsed: float                                    # wall-clock seconds
+    trace: list[tuple[float, float]] | None = None    # (time, best K-feasible cost) at each improvement

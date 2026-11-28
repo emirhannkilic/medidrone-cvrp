@@ -11,3 +11,9 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 Benchmarks (CVRPLIB Set A) go into `data/benchmarks/`: A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10 (`.vrp`).
+
+## Team instance
+
+`data/medidrone/medidrone-n100.json` is generated once from the team seed and committed; load it with
+`medidrone.instance.load_medidrone()`. Do not regenerate it on another machine (random streams can differ between numpy versions).
+To rewrite it: `PYTHONPATH=src .venv/bin/python -m medidrone.instance`.

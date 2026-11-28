@@ -1,6 +1,8 @@
 """CVRP instance + TSPLIB/CVRPLIB parser."""
+import json
+import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -83,3 +85,62 @@ def load_vrp(path: str) -> Instance:
         nint=True,
         bks=float(b.group(1)) if b else None,
     )
+
+
+# ---- MediDrone team instance ------------------------------------------------------------------
+
+TEAM_SEED = 11019          # sum of the last 4 digits of the team members' student IDs (see report)
+MEDIDRONE_PATH = "data/medidrone/medidrone-n100.json"
+
+
+def _with_bosphorus(inst: Instance, penalty: float) -> Instance:
+    """d'(i,j) = d(i,j) + penalty if i and j are on different sides. Still a metric (proof in the report)."""
+    cross = inst.side[:, None] != inst.side[None, :]
+    return replace(inst, dist=inst.dist + penalty * cross)
+
+
+def make_medidrone(seed: int = TEAM_SEED, n: int = 100, penalty: float = 150.0, sigma: float = 60.0) -> Instance:
+    """1000x1000 square, depot at the centre, Europe = x < 500, Asia = x >= 500 (so the depot is on the Asian side).
+
+    4-6 Gaussian clusters (at least one centre on each side) hold 80% of the customers, the other 20% are
+    uniform. Demands are uniform integers in [1, 30], Q = 100, K = ceil(sum(q) / Q) + 1.
+    """
+    rng = np.random.default_rng(seed)
+    k = int(rng.integers(4, 7))
+    while True:
+        centers = rng.uniform(100, 900, size=(k, 2))
+        if (centers[:, 0] < 500).any() and (centers[:, 0] >= 500).any():
+            break
+    n_uniform = round(0.2 * n)
+    assign = np.arange(n - n_uniform) % k                      # every cluster is non-empty
+    clustered = centers[assign] + rng.normal(0, sigma, size=(n - n_uniform, 2))
+    uniform = rng.uniform(0, 1000, size=(n_uniform, 2))
+    coords = np.vstack([[500.0, 500.0], np.clip(np.vstack([clustered, uniform]), 0, 1000).round(2)])
+    demand = np.concatenate([[0], rng.integers(1, 31, size=n)])
+    Q = 100
+    K = math.ceil(int(demand.sum()) / Q) + 1
+    side = (coords[:, 0] >= 500).astype(np.int8)
+    inst = build_instance(f"medidrone-n{n}", coords, demand, Q, K, nint=False, side=side)
+    return _with_bosphorus(inst, penalty)
+
+
+def save_instance(inst: Instance, path: str, penalty: float = 150.0) -> None:
+    with open(path, "w") as f:
+        json.dump({"name": inst.name, "Q": inst.Q, "K": inst.K, "penalty": penalty,
+                   "coords": inst.coords.tolist(), "demand": inst.demand.tolist(),
+                   "side": inst.side.tolist()}, f)
+
+
+def load_medidrone(path: str = MEDIDRONE_PATH) -> Instance:
+    """Load the committed team instance. Everyone must use this file, not regenerate it
+    (random streams can differ between numpy versions)."""
+    with open(path) as f:
+        d = json.load(f)
+    inst = build_instance(d["name"], d["coords"], d["demand"], d["Q"], d["K"], nint=False,
+                          side=np.asarray(d["side"], dtype=np.int8))
+    return _with_bosphorus(inst, d["penalty"])
+
+
+if __name__ == "__main__":      # python -m medidrone.instance  -> (re)writes the team instance file
+    save_instance(make_medidrone(), MEDIDRONE_PATH)
+    print("wrote", MEDIDRONE_PATH)
