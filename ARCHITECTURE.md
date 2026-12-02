@@ -43,7 +43,7 @@ medidrone-cvrp/
 │   ├── clarke_wright.py
 │   ├── split.py              # Split DP: hard limit + penalized K+2 variant (njit later)
 │   ├── ga.py                 # giant-tour GA (njit core)
-│   ├── tabu.py               # TS: moves, delta, tabu list (njit)
+│   ├── tabu.py               # TS: moves, delta, tabu list (pure Python for now, njit only if measured)
 │   ├── exact.py              # tiny instances: brute force / DP
 │   └── viz.py                # route plots, Bosphorus line, convergence
 ├── experiments/
@@ -91,7 +91,8 @@ Algorithm signatures:
 ```python
 clarke_wright(inst) -> Solution
 run_ga(inst, seed: int, time_limit: float, params: GAParams | None = None, trace: bool = False, callback=None) -> Result
-run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, trace: bool=False) -> Result
+run_ts(inst, seed: int, time_limit: float, params: TSParams | None = None, init: Solution | None = None, trace: bool = False) -> Result
+# run_ts: params None -> TSParams() defaults, init None -> clarke_wright(inst); the clock starts before CW (same as run_ga)
 # Result (solution.py): best_sol (best K-feasible solution, None if none was found), best_cost (inf then),
 #                        iters, elapsed, trace: list[(t, best K-feasible cost)] | None
 ```
@@ -121,13 +122,19 @@ run_ts(inst, seed: int, time_limit: float, params: TSParams, init: Solution, tra
 - Cost of one generation: `P · (O((K+2)·n·L) Split + O(n) operators)`; to be derived in the report.
 
 ### 4.4 Tabu Search
-- Start: CW. Moves (≥3, target 4): **relocate, swap, 2-opt (intra-route), 2-opt\***.
+Implemented in `tabu.py` (2 Dec); the spec below matches the code.
+- Start: CW (or a given `init`). The search works on **exactly K route slots** (some may be empty), so the fleet limit holds by construction. A start with more than K routes is folded into K slots (`fold_to_k`: the lightest route is appended to the next lightest) and the resulting overload is removed by the λ-penalty (4.1 decision).
+- Moves (4): **relocate** (i right after / right before a neighbour j, or into an empty slot), **swap** (different routes), **2-opt** (intra-route segment reversal; reversing a whole route is skipped as a no-op), **2-opt\*** in both variants (a: tail exchange; b: i joins j and succ(i) joins succ(j), pieces reversed). Each move changes at most 4 arcs.
 - **O(1) delta**, example (relocate customer `i`, from between `p→i→s` into the arc `a→b`):
   `Δ = d(p,s) + d(a,i) + d(i,b) − d(p,i) − d(i,s) − d(a,b)`; the load change `±q_i` updates the λ-penalty term.
-- Tabu list: **removed arcs** (or moved customer + new route pair — B decides and writes it in the report). Tenure is random in `[tmin, tmax]`.
+- Overload delta is also O(1): route loads and prefix loads are kept per route (refreshed in O(route length) after a move).
+- Tabu list: **removed arcs (decided 2 Dec).** After a move its removed arcs may not be re-added for `tenure` iterations, tenure random in `[tenure_min, tenure_max]`; a move is tabu if it adds at least one tabu arc. If every move is tabu, the iteration is skipped and the tenures run down.
 - Candidate list: the `m` nearest neighbours of each customer (the neighborhood-size parameter).
+- Selection: best admissible move by `Δdistance + λ·Δoverload` (first one wins on ties, so a seed gives a reproducible run).
 - Aspiration: a tabu move is allowed if it yields a feasible new global best.
-- Penalty: `f = cost + λ · overload`; λ adaptive (D4).
+- Penalty: `f = cost + λ · overload`, `overload = Σ_r max(0, load_r − Q)`. λ starts at `cost(init) / Σq` (distance per unit of load) unless `lam_init` is given. Every `lam_period` iterations: all feasible → λ / `lam_factor`, all infeasible → λ · `lam_factor`, mixed → unchanged; λ is clamped to `[1e-6, 1e9]` (D4).
+- Incumbent: only K-feasible solutions; the cost is recomputed from scratch before it is stored (no float drift). The running distance is also recomputed every 1000 iterations.
+- Parameters (`TSParams`, defaults): `tenure_min=8`, `tenure_max=16`, `n_neighbors=10`, `lam_init=None`, `lam_factor=1.5`, `lam_period=10`, `max_iters=None` (tests only). Invalid values raise `ValueError`; so does an `init` that does not visit every customer exactly once.
 - Stopping: wall-clock. Reported: tenure, candidate list size, initial λ and adaptation step.
 - One iteration: O(|candidate moves|) delta evaluations + O(1)/O(route length) to apply; the O(n) comparison with full re-evaluation is shown in Task 6.
 
@@ -192,7 +199,8 @@ Full ownership and handoff rules: `AGENTS.md`.
 ## 10. Open items
 
 - [x] BKS values: `data/benchmarks/bks.csv` (784 / 944 / 1354 / 1763, CVRPLIB). It overrides the `.vrp` headers, which hold older values for A-n60-k9 (1408) and A-n80-k10 (1764). Re-check the two changed values on the CVRPLIB page once before the final report.
-- [ ] Contents of the TS tabu list (arc / customer+route) — B chooses, writes it in the report.
+- [x] Contents of the TS tabu list: removed arcs (B, 2 Dec, see 4.4). The justification goes in the report.
+- [ ] TS parameter study (tenure, candidate list size, λ adaptation) on tuning seeds 1000+ — B.
 - [x] CW leaving more than K routes (7 routes on A-n45-k6, K=6): no repair, TS starts from it with the λ-penalty (decided 28 Nov, see 4.1).
 - [ ] Fix the experiment hardware (same machine).
 - [ ] Appendix B (`report/ai_usage.md`): role A section written; roles B and C add theirs.

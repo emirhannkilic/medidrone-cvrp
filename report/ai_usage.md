@@ -51,7 +51,33 @@ Code or text a member cannot explain at the defense does not count; each member 
 
 ## Role B
 
-(to be added by its owner)
+Draft: the parts below marked TODO are for the role B member to fill in (only they know how `tabu.py` was first written).
+
+### Tools
+
+1. **Claude Code** (model Claude Opus 5.5): quality review of `tabu.py` and `tests/test_tabu.py`, documentation updates.
+2. TODO: tools used while writing the first version of `tabu.py` and its tests (if any).
+
+### What each tool was used for
+
+| Part | Claude Code |
+|---|---|
+| `tabu.py` first version (moves, deltas, tabu list, adaptive λ) | TODO |
+| Quality review (2 Dec) | found and fixed: λ unbounded (overflow to inf → nan on infeasible instances), unclear errors for an invalid `init` / `TSParams`, incumbent stored without checking the recomputed cost, λ window not reset when every move was tabu, whole-route 2-opt as a no-op move; added tests for each |
+| Docs: TS section of `ARCHITECTURE.md` 4.4, status in `AGENTS.md`, README TS example | drafted, the member reviewed |
+
+### Example prompts
+
+1. To Claude Code: "we did our part B. Do a quality check. Make sure the code is readable and reliable."
+2. To Claude Code: "are all the docs up to date? if not, can you update them for my friends so they can track the progress too?"
+3. TODO: a prompt from writing the first version, if AI was used there.
+
+### How the output was verified
+
+- Every move's distance and overload delta is compared with a full recomputation, on A-n32-k5 and the team instance
+  (`tests/test_tabu.py`).
+- Every returned solution passes `check()`; the TS result on the tiny instance T-n8-k3 equals the exact optimum.
+- Full test suite (`.venv/bin/pytest`).
 
 ## Role C
 

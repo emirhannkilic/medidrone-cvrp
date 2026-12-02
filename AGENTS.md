@@ -18,13 +18,16 @@ Every file has exactly one owner. **Do not edit someone else's file**: if you ne
 Shared files (`ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `requirements.txt`, `pyproject.toml`): tell the team before
 changing them, let one person make the change, and everyone else pulls `main`.
 
-Current status (keep it up to date, last: 28 Nov): A has delivered `Instance`/`load_vrp`/`build_instance`,
+Current status (keep it up to date, last: 2 Dec): A has delivered `Instance`/`load_vrp`/`build_instance`,
 `cost`/`check`/`Result`, `clarke_wright`, `split`/`split_penalized`/`split_both`, `run_ga`/`GAParams`,
 `make_medidrone`/`load_medidrone`/`save_instance` (+ the committed team instance file), `exact_cvrp` and the tiny instances.
 BKS values are in `data/benchmarks/bks.csv` (the `.vrp` headers of A-n60-k9 and A-n80-k10 are outdated; the parser uses the csv).
 Appendix B (`report/ai_usage.md`): A's section is written; B and C add theirs.
 Pseudocode and complexity proofs for CW / Split / GA are in `report/pseudocode_A.md` (for C); the GA parameter study is in
 `results/ga_tuning.csv`.
+B has delivered `run_ts`/`TSParams` (`tabu.py`): relocate, swap, 2-opt, 2-opt*,
+arc tabu list, adaptive λ, starts from CW with more than K routes; tests in `tests/test_tabu.py` (delta == full
+recomputation for every move). Next for B: TS parameter study, pseudocode for C, Appendix B section.
 
 ## 2. Handoffs from A to B and C (the contract)
 
@@ -36,7 +39,7 @@ Interfaces are in `ARCHITECTURE.md` Section 3. Who is waiting for what:
 | B | `clarke_wright(inst)` (TS starting solution). It may use more than K routes (7 on A-n45-k6, K = 6): TS must start from it anyway and remove the extra route through the λ-penalty | ready |
 | C | Team instance: `load_medidrone()` (committed file `data/medidrone/medidrone-n100.json`; do not regenerate it). Tiny instances `data/tiny/T-n{8,9,10}-k3.vrp` with the optimum in the COMMENT line, `exact_cvrp(inst)` | ready |
 | C | `run_ga(inst, seed, time_limit, params=None, trace=False, callback=None)` | ready, signature in `ARCHITECTURE.md` Section 3 |
-| C | `run_ts(...)` | B will do it, signature in `ARCHITECTURE.md` Section 3 |
+| C | `run_ts(inst, seed, time_limit, params=None, init=None, trace=False)` | ready, signature in `ARCHITECTURE.md` Section 3 |
 
 If you need to change a signature, ask the team first, update `ARCHITECTURE.md`, then change the code.
 Until A's part arrives, B may use a temporary draft of `Result`, but keep it inside `tabu.py`.
