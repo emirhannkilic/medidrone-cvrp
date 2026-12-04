@@ -214,5 +214,5 @@ Full ownership and handoff rules: `AGENTS.md`.
 - [ ] Code freeze date before the final run on the Mac (proposal: 9 Dec); after it only bug fixes, and every fix means a re-run.
 - [ ] Appendix B (`report/ai_usage.md`): roles A and C written (C: the member still confirms the proof check); role B
   drafted, B fills in the TODOs.
-- [ ] Report format: Markdown chapters → PDF with pandoc + tectonic (`report/build.sh`, decided 4 Dec by C, who owns
-  `report/`). Open for the team: `.gitignore` entries for `report/private.yaml` and `report/build/` (see AGENTS.md 2).
+- [x] Report format: Markdown chapters → PDF with pandoc + tectonic (`report/build.sh`, decided 4 Dec by C, who owns
+  `report/`). `report/private.yaml` and `report/build/` are in `.gitignore` (4 Dec).

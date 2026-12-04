@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 *.pyc
+
+# Report: build output, and the private title-page data (names, student IDs, course code; ARCHITECTURE.md D10)
+report/build/
+report/private.yaml

@@ -59,7 +59,7 @@ Interfaces are in `ARCHITECTURE.md` Section 3. Who is waiting for what:
 | C (observed 4 Dec) | **B: TS stalls on A-n80-k10.** 60 s, seed 1: 1840, no improvement on the CW start at all; 20 s, seeds 1001–1004: 1829 / 1840 / 1839 / 1819, the last improvement always within the first 0.7–5.7 s (about 110 iterations/s on a Windows i7). A-n32 and A-n45 reach the optimum, A-n60 is at 0.9 %. Worth a look in the TS parameter study (tenure, λ) before the code freeze | open |
 | C (observed 4 Dec) | **A: GA barely improves on CW on A-n60-k9 / A-n80-k10.** 60 s, seed 1: 1408 → 1406 and 1840 → 1838 (on A-n45, 30 s: 975, 3.3 %). Looks like the plateau in `ARCHITECTURE.md` 4.3; the memetic bonus (2-opt) may fix it. Before the code freeze | open |
 | everyone | Code freeze date before the final run on the Mac (proposal: 9 Dec); after it only bug fixes, and every fix means a re-run | to decide |
-| everyone | Add `report/private.yaml` (names, student IDs, course code) and `report/build/` to `.gitignore`, so nobody commits them by accident (D10). Today they are only in C's local `.git/info/exclude` | to decide |
+| everyone | `report/private.yaml` (names, student IDs, course code) and `report/build/` are in `.gitignore`, so nobody commits them by accident (D10) | done (4 Dec) |
 
 If you need to change a signature, ask the team first, update `ARCHITECTURE.md`, then change the code.
 Until A's part arrives, B may use a temporary draft of `Result`, but keep it inside `tabu.py`.
