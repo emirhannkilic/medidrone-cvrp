@@ -7,7 +7,7 @@ from medidrone.clarke_wright import clarke_wright
 from medidrone.instance import build_instance, euclid_matrix, load_medidrone, load_vrp
 from medidrone.solution import cost
 from medidrone.viz import (PALETTE, crossing_summary, plot_convergence, plot_instance, plot_routes, plot_scaling,
-                           route_colors, route_crossings, seed_band, trace_on_grid)
+                           plot_sensitivity, route_colors, route_crossings, seed_band, tie_offsets, trace_on_grid)
 
 
 @pytest.fixture(scope="module")
@@ -105,6 +105,26 @@ def test_plot_scaling_fit_min_n_ignores_small_n(tmp_path):
     assert large["t"] == pytest.approx(2.0) and whole["t"] < 1.9
     one_point = plot_scaling({"t": (ns, ts)}, str(tmp_path / "c.png"), fit_min_n=400)
     assert math.isnan(one_point["t"])                    # a single point has no slope
+
+
+def test_tie_offsets_spread_only_equal_values():
+    off = tie_offsets([5.0, 3.0, 5.0, 4.0, 5.0], step=0.2)
+    assert off[1] == 0 and off[3] == 0                         # no tie: on the row
+    assert sorted(off[[0, 2, 4]]) == pytest.approx([-0.2, 0.0, 0.2])
+    assert sorted(tie_offsets([1.0, 1.0])) == pytest.approx([-0.08, 0.08])   # symmetric around the row
+
+
+def test_plot_sensitivity_means_and_missing_config(tmp_path):
+    panels = {"I1": {"base": [1.0, 2.0, 3.0], "big": [4.0, 4.0]}, "I2": {"base": [0.5], "big": [1.5, 2.5]}}
+    rows = [("base", "x = 1 (default)"), ("big", "x = 2"), None, ("base", "y = 1 (default)")]
+    means = plot_sensitivity(panels, rows, str(tmp_path / "s.png"), default="base")
+    assert means == {"I1": {"base": 2.0, "big": 4.0}, "I2": {"base": 0.5, "big": 2.0}}
+    assert (tmp_path / "s.png").stat().st_size > 1000
+    noted = plot_sensitivity(panels, rows, str(tmp_path / "n.pdf"), notes={"I1": {"base": "120"}},
+                             notes_title="generations")
+    assert noted == means and (tmp_path / "n.pdf").stat().st_size > 1000
+    with pytest.raises(ValueError, match="I2"):
+        plot_sensitivity({"I1": panels["I1"], "I2": {"base": [1.0]}}, rows, str(tmp_path / "t.png"))
 
 
 def test_plots_write_files(tmp_path, medidrone):

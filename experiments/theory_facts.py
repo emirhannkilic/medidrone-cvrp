@@ -43,6 +43,15 @@ def splittable_tours(inst, n_tours: int = N_TOURS, seed: int = 0) -> int:
     return ok
 
 
+def min_crossings(inst) -> tuple[int, int]:
+    """Lower bound for every feasible solution of an instance with sides (MediDrone): the customers on the side
+    without the depot have total demand D, so at least ceil(D / Q) routes must visit that side, and each of them
+    crosses the strait at least twice (out and back). Returns (routes that must cross, crossings)."""
+    far = [i for i in range(1, inst.n + 1) if inst.side[i] != inst.side[0]]
+    routes = -(-int(inst.demand[far].sum()) // inst.Q)
+    return routes, 2 * routes
+
+
 def main():
     insts = [load_vrp(f"data/benchmarks/{name}.vrp") for name in BENCHMARKS] + [load_medidrone()]
     for inst in insts:
@@ -55,6 +64,10 @@ def main():
     md = insts[-1]
     print(f"{md.name}: {int((md.side[1:] == 0).sum())} customers in Europe, {int((md.side[1:] == 1).sum())} in Asia, "
           f"depot side = {'Asia' if md.side[0] == 1 else 'Europe'}")
+    far_demand = int(md.demand[[i for i in range(1, md.n + 1) if md.side[i] != md.side[0]]].sum())
+    routes, crossings = min_crossings(md)
+    print(f"{md.name}: demand on the side without the depot {far_demand} (Q = {md.Q}) -> every feasible solution has "
+          f">= {routes} routes that cross and >= {crossings} crossings")
 
 
 if __name__ == "__main__":
