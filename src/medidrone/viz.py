@@ -171,6 +171,43 @@ def plot_routes(inst: Instance, sol: Solution, path: str, title: str | None = No
     _save(fig, path)
 
 
+def plot_scaling(curves: Mapping[str, tuple[Sequence[float], Sequence[float]]], path: str, title: str = "",
+                 predicted: Mapping[str, float] | None = None, fit_min_n: float | None = None) -> dict[str, float]:
+    """Task 6 log-log plot: ``curves`` maps a label to (n values, seconds per unit). Each label in the legend carries
+    its least-squares slope (and the predicted one, if given). With ``fit_min_n`` the slope uses only the points with
+    n >= fit_min_n (the asymptotic regime) and the legend title says so; every point is still drawn. The x-axis is
+    labelled at the measured n values. Returns the fitted slopes."""
+    fig = Figure(figsize=(7.0, 4.6))
+    ax = fig.add_subplot()
+    _style(ax)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    markers = ["o", "s", "^", "D", "v", "P"]
+    fitted, all_ns = {}, set()
+    for i, (label, (ns, ts)) in enumerate(curves.items()):
+        ns, ts = np.asarray(ns, dtype=float), np.asarray(ts, dtype=float)
+        all_ns.update(ns.tolist())
+        keep = ns >= fit_min_n if fit_min_n is not None else np.ones(len(ns), dtype=bool)
+        fitted[label] = float(np.polyfit(np.log(ns[keep]), np.log(ts[keep]), 1)[0]) if keep.sum() >= 2 else math.nan
+        pred = "" if not predicted or label not in predicted else f", predicted {predicted[label]:g}"
+        ax.plot(ns, ts, color=PALETTE[i % len(PALETTE)], marker=markers[i % len(markers)], markersize=6,
+                markeredgecolor=SURFACE, markeredgewidth=0.8, linewidth=2.0,
+                label=f"{label}: slope {fitted[label]:.2f}{pred}")
+    ticks = sorted(all_ns)
+    ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+    ax.set_xticks([], minor=True)
+    ax.set_xlabel("number of customers n (log scale)", fontsize=9, color=INK2)
+    ax.set_ylabel("seconds per unit (log scale)", fontsize=9, color=INK2)
+    ax.set_title(title, loc="left", fontsize=11, color=INK)
+    fit_range = "all n" if fit_min_n is None else f"n ≥ {fit_min_n:g}"
+    leg = ax.legend(loc="upper left", bbox_to_anchor=(0, -0.16), ncol=2, fontsize=8, frameon=False, labelcolor=INK2,
+                    title=f"least-squares slope of log t against log n, fitted on {fit_range}", title_fontsize=8,
+                    alignment="left")
+    leg.get_title().set_color(INK2)
+    _save(fig, path)
+    return fitted
+
+
 def plot_convergence(curves: Mapping[str, Sequence[Sequence[tuple[float, float]]]], path: str,
                      title: str = "", bks: float | None = None, time_limit: float | None = None,
                      logx: bool = True, ymax_ratio: float = 1.15) -> None:

@@ -6,8 +6,8 @@ import pytest
 from medidrone.clarke_wright import clarke_wright
 from medidrone.instance import build_instance, euclid_matrix, load_medidrone, load_vrp
 from medidrone.solution import cost
-from medidrone.viz import (PALETTE, crossing_summary, plot_convergence, plot_instance, plot_routes, route_colors,
-                           route_crossings, seed_band, trace_on_grid)
+from medidrone.viz import (PALETTE, crossing_summary, plot_convergence, plot_instance, plot_routes, plot_scaling,
+                           route_colors, route_crossings, seed_band, trace_on_grid)
 
 
 @pytest.fixture(scope="module")
@@ -86,6 +86,25 @@ def test_seed_band_starts_when_every_seed_is_feasible():
     assert lo[1:].tolist() == [950.0, 944.0, 944.0, 944.0]
     assert hi[1:].tolist() == [990.0, 990.0, 960.0, 960.0]
     assert np.isnan(seed_band([traces[0], []], grid)[0]).all()   # a seed that is never feasible: no curve
+
+
+def test_plot_scaling_fits_the_slope(tmp_path):
+    ns = [25, 50, 100, 200]
+    curves = {"quadratic": (ns, [1e-6 * n ** 2 for n in ns]), "constant": (ns, [3e-6] * 4)}
+    fitted = plot_scaling(curves, str(tmp_path / "s.png"), predicted={"quadratic": 2})
+    assert fitted["quadratic"] == pytest.approx(2.0) and fitted["constant"] == pytest.approx(0.0, abs=1e-9)
+    assert (tmp_path / "s.png").stat().st_size > 1000
+
+
+def test_plot_scaling_fit_min_n_ignores_small_n(tmp_path):
+    """Linear below n = 100, quadratic from there on: the fit over n >= 100 sees only the quadratic part."""
+    ns = [25, 50, 100, 200, 400]
+    ts = [1e-4 * n if n < 100 else 1e-6 * n ** 2 for n in ns]
+    whole = plot_scaling({"t": (ns, ts)}, str(tmp_path / "a.png"))
+    large = plot_scaling({"t": (ns, ts)}, str(tmp_path / "b.png"), fit_min_n=100)
+    assert large["t"] == pytest.approx(2.0) and whole["t"] < 1.9
+    one_point = plot_scaling({"t": (ns, ts)}, str(tmp_path / "c.png"), fit_min_n=400)
+    assert math.isnan(one_point["t"])                    # a single point has no slope
 
 
 def test_plots_write_files(tmp_path, medidrone):
