@@ -39,25 +39,35 @@ $$T_{\text{TS}}(n) = O(n \cdot m) \quad \text{for fixed } m: \text{ predicted sl
 
 Without deltas, every candidate move would have to build the neighbouring solution and recompute its cost from
 scratch, $\Theta(n)$ per move, so one iteration would cost $\Theta(n^2 m)$ instead of $\Theta(n m)$: the saving
-grows linearly with $n$. We measured both on the same neighbourhoods (Figure **TODO**): a move costs **TODO** µs with
-its delta at every size, while a full re-evaluation costs **TODO** µs at $n = 25$ and **TODO** µs at $n = 800$, a
-factor of **TODO** at the largest size. Every sampled delta was also checked against the recomputed cost.
+grows linearly with $n$. We measured both on the same neighbourhoods (Figure \ref{fig:scaling}): a move costs 1.5–2.6 µs with
+its delta at every size, while a full re-evaluation costs 20 µs at $n = 25$ and 414 µs at $n = 800$ (medians over
+three instances), so the delta is about 12 times faster at the smallest size and about 220 times faster at the
+largest. Every sampled delta was also checked against the recomputed cost.
 
 ## Empirical validation
 
 `experiments/run_scaling.py` builds three instances for each $n \in \{25, 50, 100, 200, 400, 800\}$ with the same
 generator as the team instance (other seeds), runs everything in one process, and records the median time per GA
 generation (between consecutive generations, so the set-up is excluded), per TS iteration (difference of two runs
-with different iteration limits, so the set-up cancels), and per TS move with and without deltas. Table **TODO** and
-Figure **TODO** give the least-squares slopes of $\log t$ against $\log n$.
+with different iteration limits, so the set-up cancels), and per TS move with and without deltas. Table
+\ref{tbl:slopes} and Figure \ref{fig:scaling} give the least-squares slopes of $\log t$ against $\log n$.
 
-| Measure | predicted | slope, all $n$ | slope, $n \ge 100$ |
-|---|---|---|---|
-| GA generation | 2 | **TODO** | **TODO** |
-| TS iteration | 1 | **TODO** | **TODO** |
-| TS move, delta | 0 | **TODO** | **TODO** |
-| TS move, full re-evaluation | 1 | **TODO** | **TODO** |
+```{.include}
+tables/slopes.md
+```
 
-**TODO** (after the Mac measurement): explain the differences. Expected reasons: for small $n$ the terms that are
-linear in $n$ (operators, duplicate tests, the two extra Split layers) are not yet negligible, which lowers the GA
-slope over all sizes; and Python's constant per-operation overheads dominate small inputs.
+![Time per unit against $n$ on log–log axes, median of three instances per size. The legend gives the slope fitted for
+$n \ge 100$; Table \ref{tbl:slopes} also gives it over all sizes.](figures/scaling.pdf){#fig:scaling width=75%}
+
+**TODO (Mac):** the numbers in this chapter come from a preview measurement on the development laptop (Intel
+i7-7700HQ, Windows 11); replace them with the final measurement and re-check the explanations below.
+
+All four slopes agree with the predictions once $n \ge 100$. Over all sizes the GA slope is lower (1.85), because for
+small $n$ the terms that are linear in $n$ (operators, duplicate tests, the two extra Split layers) are not yet
+negligible next to the quadratic Split. For the same reason the full re-evaluation has slope 0.89 over all sizes:
+copying the state and applying the move cost a constant that dominates short routes. The TS iteration is slightly
+steeper than linear (1.10). The number of candidate moves per iteration grows exactly linearly (about $41n$, slope
+1.01), so the excess comes from the cost per move, whose delta slope is 0.13 rather than 0. A likely reason is memory:
+the distance and tabu tables have $(n+1)^2$ entries and are Python lists, together about 6 MB at $n = 400$ and 25 MB
+at $n = 800$, against a 6 MB last-level cache on this processor, so from $n = 400$ on an $O(1)$ lookup is more and
+more often a slower memory access.

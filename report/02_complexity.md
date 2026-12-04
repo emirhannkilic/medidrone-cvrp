@@ -123,7 +123,7 @@ bins are unused vehicles), so the answers coincide. Hence CVRP-FEAS is NP-comple
 **What this means for our metaheuristics.** Unless P = NP, no polynomial procedure can guarantee even a *feasible*
 starting solution on every instance, let alone a good one. A method that only ever moves between feasible solutions may
 face a feasible region that is tiny or disconnected, and a repair operator cannot be guaranteed to succeed. We see this
-on real data. On A-n45-k6 the demands fill 593 of the $K \cdot Q = 600$ units of capacity (1.2 % slack). Of 300 random
+on real data. On A-n45-k6 the demands fill 593 of the $K \cdot Q = 600$ units of capacity (1.2\ % slack). Of 300 random
 giant tours, **none** can be cut into 6 capacity-feasible routes (A-n32-k5: 300/300, A-n60-k9: 132/300, A-n80-k10:
 74/300), and Clarke–Wright itself ends with 7 routes. This is why both of our metaheuristics search *through* infeasible
 space with a penalty: the GA decodes with a Split that allows up to $K+2$ routes and charges $P$ per extra route, and

@@ -24,8 +24,8 @@ that ends in $i$ with a route that starts in $j$ saves $s(i, j) = d(0, i) + d(0,
 ```
 CLARKE-WRIGHT:
     route[i] <- [i], load[i] <- q_i for every customer i
-    for (i, j) in all pairs by decreasing saving s(i, j):           # ties broken by (i, j)
-        if s(i, j) < 0: stop                                         # only possible with rounded distances
+    for (i, j) in all pairs by decreasing saving s(i, j):  # ties broken by (i, j)
+        if s(i, j) < 0: stop                   # only possible with rounded distances
         a <- route of i;  b <- route of j
         if a = b or load[a] + load[b] > Q: continue
         if i is not an end of a or j is not an end of b: continue
@@ -39,7 +39,7 @@ $O(1)$, except for a successful merge, which costs $O(n)$ to reverse, append and
 so merges cost $O(n^2)$ in total. The algorithm runs in $O(n^2 \log n)$ time and $O(n^2)$ space.
 
 Capacity can block the last merges, so the result may need more than $K$ routes. This happens on A-n45-k6, where Clarke–Wright
-ends with 7 routes for $K = 6$: the demands fill 98.8 % of the fleet capacity, and Section 2 explains why packing them
+ends with 7 routes for $K = 6$: the demands fill 98.8\ % of the fleet capacity, and Section 2 explains why packing them
 is hard in general. We do not repair the baseline. The GA receives it as one giant tour, which Split cuts anew, and the
 Tabu Search starts from it and removes the extra route through its capacity penalty.
 
@@ -75,15 +75,16 @@ even when a feasible cut exists, so it is not used as the incumbent.
 ```
 RUN-GA(time_limit, M, p_c, p_m, P):
     cw <- CLARKE-WRIGHT;  P <- average route cost of cw unless given
-    population <- the giant tour of cw + (M - 1) random permutations, duplicates removed, all evaluated by Split
+    population <- the giant tour of cw + (M - 1) random permutations,
+                  duplicates removed, all evaluated by Split
     while time remains:
         repeat M times:
-            p1, p2 <- two binary tournaments                          # the fitter of two random individuals
+            p1, p2 <- two binary tournaments  # each: the fitter of two random tours
             child <- OX(p1, p2) with probability p_c, else a copy of p1
-            with probability p_m: child <- MUTATE(child)              # swap, inversion or insertion
+            with probability p_m: MUTATE(child)  # swap, inversion or insertion
             if child is a duplicate: mutate once more; if still a duplicate, drop it
             evaluate child by Split (updates the incumbent)
-        population <- the M fittest of population + children         # (mu + lambda), elitist
+        population <- the M fittest of population + children  # (mu + lambda)
     return the incumbent
 ```
 
@@ -93,7 +94,7 @@ relative order of customers, which is the information Split uses. The three *mut
 reversing a segment, moving one customer) change the tour at different scales. $(\mu + \lambda)$ *replacement* is
 elitist by construction, so no separate elite count is needed, and *rejecting duplicate tours* slows the loss of
 diversity. The parameters, $M = 50$, $p_c = 0.9$, $p_m = 0.2$ and $P$ equal to the average Clarke–Wright route cost,
-were chosen by a one-factor-at-a-time study on the tuning seeds 1000–1004 (Section 5).
+were checked by a one-factor-at-a-time study on the tuning seeds 1000–1004 (Section 5).
 
 ## Tabu Search
 
@@ -125,12 +126,16 @@ $[10^{-6}, 10^{9}]$.
 
 ```
 RUN-TS(time_limit, m, tenure range, lambda adaptation):
-    S <- FOLD-TO-K(CLARKE-WRIGHT);  lambda <- cost(S) / total demand;  best <- S if S is feasible
+    S <- FOLD-TO-K(CLARKE-WRIGHT);  lambda <- cost(S) / total demand
+    best <- S if S is feasible, else none
     while time remains:
-        among the O(n m) candidate moves, pick the one with the lowest Delta_distance + lambda * Delta_overload
-            that adds no tabu arc, or that gives a feasible solution better than best (aspiration)
-        if there is one: apply it;  make its removed arcs tabu for a random tenure
-        if S is feasible and better than best: best <- S, its cost recomputed from scratch
+        C <- the O(n m) candidate moves that add no tabu arc, plus the tabu moves
+             that give a feasible solution better than best (aspiration)
+        if C is not empty:
+            apply the one with the lowest Delta_distance + lambda * Delta_overload
+            make its removed arcs tabu for a random tenure
+        if S is feasible and better than best:
+            best <- S, with its cost recomputed from scratch
         every 10 iterations: adapt lambda
     return best (the best K-feasible solution seen)
 ```
