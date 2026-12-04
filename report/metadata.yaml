@@ -1,0 +1,23 @@
+# Report metadata (pandoc). Names, student IDs and the course code are NOT kept here (ARCHITECTURE.md D10):
+# put them into report/private.yaml (never committed); build.sh reads it after this file, so its values win.
+title: "MediDrone Istanbul"
+subtitle: "Clarke–Wright, a Genetic Algorithm and Tabu Search for capacitated drone routing"
+author:
+  - "Member A (core and genetic algorithm)"
+  - "Member B (tabu search)"
+  - "Member C (theory, experiments and report)"
+date: "December 2026"
+abstract: |
+  **TODO** (after the final run): one paragraph with the problem, the three methods and the main numbers.
+documentclass: article
+fontsize: 11pt
+geometry: "margin=2.3cm"
+colorlinks: true
+linkcolor: "[HTML]{1c5cab}"
+urlcolor: "[HTML]{1c5cab}"
+# Fonts from the TeX Live bundle that tectonic downloads, so the build looks the same on every machine.
+mainfont: LibertinusSerif
+mainfontoptions: [Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+mathfont: LibertinusMath-Regular.otf
+monofont: DejaVuSansMono
+monofontoptions: [Extension=.ttf, UprightFont=*, BoldFont=*-Bold, ItalicFont=*-Oblique, Scale=0.82]

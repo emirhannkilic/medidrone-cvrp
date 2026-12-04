@@ -1,9 +1,8 @@
-# Problem definition and complexity (Task 1)
+# Problem definition and complexity
 
-Draft of the report's complexity chapter (role C). Every number quoted here is reproducible from the repository
-(see "Reproducing the numbers" at the end).
+Every number quoted in this section is produced by `experiments/theory_facts.py`.
 
-## 1.0 Problem definition
+## Problem definition
 
 An instance is a complete undirected graph $G = (V, E)$ with $V = \{0, 1, \dots, n\}$, where vertex 0 is the depot
 (the central lab) and $1, \dots, n$ are the customers (clinics); a distance $d : E \to \mathbb{R}_{\ge 0}$ that satisfies
@@ -22,7 +21,7 @@ exactly once, and $q(r) \le Q$ for every route. Its cost is $c(S) = \sum_{r \in 
 The two versions are polynomially equivalent for our purposes: an algorithm for the optimization version answers the
 decision version by comparing the optimum with $B$. So hardness of CVRP-D carries over to CVRP.
 
-## 1.1 CVRP-D is in NP
+## CVRP-D is in NP
 
 **Certificate.** A list of at most $\min(K, n)$ non-empty routes, each a list of customer ids. Together the routes hold
 exactly $n$ ids, so the certificate has $O(n)$ numbers of $O(\log n)$ bits each, polynomial in the input size (the
@@ -44,7 +43,7 @@ certificate is itself a feasible solution of cost at most $B$, so the instance i
 Our implementation of this verifier is `check()` + `cost()` in `src/medidrone/solution.py`. Every solution we report is
 passed through it (steps 1–3), and its cost is recomputed from scratch (step 4).
 
-## 1.2 NP-hardness by a chain of reductions
+## NP-hardness by a chain of reductions
 
 We show HAMILTONIAN CYCLE $\le_p$ TSP-D $\le_p$ CVRP-D. Both reductions produce **metric** instances. This matters
 because our problem definition requires $d$ to satisfy the triangle inequality, so we prove that CVRP-D stays NP-hard
@@ -104,7 +103,7 @@ This is how hardness "travels" along the chain: a polynomial algorithm for CVRP-
 polynomial time, which is impossible unless P = NP. The direction matters. We reduce the known hard problem *to* CVRP,
 never the other way round.
 
-## 1.3 The hidden second NP-hard problem: feasibility alone
+## The hidden second NP-hard problem: feasibility alone
 
 Ignore distances and ask only: *can all customers be served by at most $K$ vehicles of capacity $Q$?* Call this
 CVRP-FEAS. A solution of CVRP-FEAS is a partition of the customers into at most $K$ groups with load at most $Q$ each.
@@ -131,7 +130,7 @@ space with a penalty: the GA decodes with a Split that allows up to $K+2$ routes
 Tabu Search allows overloaded routes at a cost of $\lambda \cdot \text{overload}$ with adaptive $\lambda$. Only
 $K$-feasible solutions that pass `check()` are ever reported. If a run finds none, it reports none.
 
-## 1.4 The Bosphorus penalty keeps the distance metric
+## The Bosphorus penalty keeps the distance metric
 
 Each point $i$ has a side $s(i) \in \{\text{Europe}, \text{Asia}\}$ ($x < 500$ is Europe, $x \ge 500$ is Asia, so the
 depot at $(500, 500)$ is on the Asian side). With $e$ the Euclidean distance and $P = 150$ the team instance uses
@@ -187,25 +186,5 @@ demands, as in our problem where each clinic is served by one drone, a variant g
 TSP ratio carries over linearly: the better the tour, the better the routes. The ITP bound itself is not optimal.
 Blauth, Traub & Vygen (2023) improved the unit-demand case to $\alpha + 1 - \varepsilon$ with $\varepsilon > 1/3000$
 for $\alpha = 3/2$. These guarantees are worst-case factors of 2.5 to 3.5. The metaheuristics in this project have no
-guarantee at all, yet they are within a few percent of the best-known solutions on the benchmarks (Chapter 7). This
-contrast is the subject of the theory-vs-practice discussion.
-
-## Team seed
-
-The seed is the sum of the last four digits of the team members' student IDs:
-`s = (last four digits, member 1) + (member 2) + (member 3) = 11019`.
-The individual numbers appear only in the submitted PDF, not in the repository.
-
-## References
-
-- Altinkemer, K. & Gavish, B. (1987). Heuristics for unequal weight delivery problems with a fixed error guarantee. *Operations Research Letters* 6(4).
-- Altinkemer, K. & Gavish, B. (1990). Heuristics for delivery problems with constant error guarantees. *Transportation Science* 24(4).
-- Blauth, J., Traub, V. & Vygen, J. (2023). Improving the approximation ratio for capacitated vehicle routing. *Mathematical Programming* 197, 451–497.
-- Garey, M. R. & Johnson, D. S. (1979). *Computers and Intractability.* W. H. Freeman.
-- Haimovich, M. & Rinnooy Kan, A. H. G. (1985). Bounds and heuristics for capacitated routing problems. *Mathematics of Operations Research* 10(4).
-- Karp, R. M. (1972). Reducibility among combinatorial problems. In *Complexity of Computer Computations*, Plenum.
-
-## Reproducing the numbers
-
-- Capacity slack, random tours splittable into $\le K$ routes, Clarke–Wright route counts, triangle-inequality
-  violations and negative savings: `PYTHONPATH=src .venv/bin/python experiments/theory_facts.py` (about 10 s).
+guarantee at all, yet they are within a few percent of the best-known solutions on the benchmarks (Section 5). This
+contrast is the subject of the theory-vs-practice discussion in Section 6.

@@ -1,4 +1,4 @@
-"""Reproduces the numbers quoted in report/theory.md (Task 1).
+"""Reproduces the numbers quoted in report/02_complexity.md (Task 1).
 
 For every benchmark and the team instance: capacity slack, how many random giant tours can be cut into <= K
 capacity-feasible routes, the number of Clarke-Wright routes, triangle-inequality violations of the distance matrix
