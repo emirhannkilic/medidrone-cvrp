@@ -22,16 +22,22 @@ Current status (keep it up to date, last: 4 Dec): A has delivered `Instance`/`lo
 `cost`/`check`/`Result`, `clarke_wright`, `split`/`split_penalized`/`split_both`, `run_ga`/`GAParams`,
 `make_medidrone`/`load_medidrone`/`save_instance` (+ the committed team instance file), `exact_cvrp` and the tiny instances.
 BKS values are in `data/benchmarks/bks.csv` (the `.vrp` headers of A-n60-k9 and A-n80-k10 are outdated; the parser uses the csv).
-Appendix B (`report/ai_usage.md`): A's section is written; B and C add theirs.
+Appendix B (`report/ai_usage.md`): A's and C's sections are written; B fills in the TODOs of its drafted section.
 Pseudocode and complexity proofs for CW / Split / GA are in `report/pseudocode_A.md` (for C); the GA parameter study is in
 `results/ga_tuning.csv`.
 B has delivered `run_ts`/`TSParams` (`tabu.py`): relocate, swap, 2-opt, 2-opt*,
 arc tabu list, adaptive λ, starts from CW with more than K routes; tests in `tests/test_tabu.py` (delta == full
 recomputation for every move). Next for B: TS parameter study, pseudocode for C, Appendix B section.
-C has delivered the Task 1 draft `report/theory.md` (problem definition, NP membership, HC → TSP → CVRP, Bin Packing
+C has delivered the Task 1 draft `report/02_complexity.md` (problem definition, NP membership, HC → TSP → CVRP, Bin Packing
 feasibility, Bosphorus metric proof, approximation bonus; every number in it comes from `experiments/theory_facts.py`)
 and `viz.py`: `plot_instance`, `plot_routes`, `plot_convergence`, `crossing_summary` (tests in `tests/test_viz.py`).
-Next for C: `experiments/common.py` (CSV schema, `check()` gate, budgets), `run_main.py`, `run_tiny.py`, `run_scaling.py`.
+C has also delivered the experiment pipeline: `experiments/common.py` (D8 CSV schema, `check()` gate, D7 budgets, seed
+rules, worker count), `run_main.py` (4 benchmarks + team instance, GA/TS × seeds 1–10, CW baseline → `results/runs.csv`
++ one JSON per run with solution and trace; resumable) and `run_tiny.py` (optimum hit rate and time to optimum →
+`results/tiny.csv`); tests in `tests/test_experiments.py`, `test_run_main.py`, `test_run_tiny.py`. The report chapters
+live in `report/` (`01_introduction.md` … `07_references.md`, appendices) and are built with `bash report/build.sh`:
+the introduction and the complexity chapter are written, 03–06 are outlined with TODO markers, and the PDF already builds.
+Next for C: `run_scaling.py` (Task 6), the sensitivity plots, `make_figures.py`, the report text.
 **Final experiments run on the Mac** (decided 4 Dec): every row in `results/runs.csv` comes from that one machine, and
 parallel workers stay at or below its performance-core count. Other machines are for development and smoke runs only.
 
@@ -49,7 +55,11 @@ Interfaces are in `ARCHITECTURE.md` Section 3. Who is waiting for what:
 | C | B's TS parameter study as a CSV in the `results/runs.csv` schema (tenure vs gap at least, tuning seeds 1000+), for the sensitivity plot | open |
 | C | TS pseudocode and per-iteration complexity (like `report/pseudocode_A.md`), for the Methodology and Task 6 chapters | open |
 | A, B | `viz.plot_convergence(curves, path, bks=...)` and `viz.plot_routes(inst, sol, path)` for your own diagnostics (`curves` = `{"GA": [trace per seed], "TS": [...]}` from `Result.trace`) | ready |
+| A, B | A smoke run of your algorithm through the official pipeline (same `check()` gate as the final run): `run_main.py --algos ga --time 2 --seeds 1 1 --out <tmp>.csv`. With `--time` an `--out` other than `results/runs.csv` is required | ready |
+| C (observed 4 Dec) | **B: TS stalls on A-n80-k10.** 60 s, seed 1: 1840, no improvement on the CW start at all; 20 s, seeds 1001–1004: 1829 / 1840 / 1839 / 1819, the last improvement always within the first 0.7–5.7 s (about 110 iterations/s on a Windows i7). A-n32 and A-n45 reach the optimum, A-n60 is at 0.9 %. Worth a look in the TS parameter study (tenure, λ) before the code freeze | open |
+| C (observed 4 Dec) | **A: GA barely improves on CW on A-n60-k9 / A-n80-k10.** 60 s, seed 1: 1408 → 1406 and 1840 → 1838 (on A-n45, 30 s: 975, 3.3 %). Looks like the plateau in `ARCHITECTURE.md` 4.3; the memetic bonus (2-opt) may fix it. Before the code freeze | open |
 | everyone | Code freeze date before the final run on the Mac (proposal: 9 Dec); after it only bug fixes, and every fix means a re-run | to decide |
+| everyone | Add `report/private.yaml` (names, student IDs, course code) and `report/build/` to `.gitignore`, so nobody commits them by accident (D10). Today they are only in C's local `.git/info/exclude` | to decide |
 
 If you need to change a signature, ask the team first, update `ARCHITECTURE.md`, then change the code.
 Until A's part arrives, B may use a temporary draft of `Result`, but keep it inside `tabu.py`.
@@ -89,8 +99,8 @@ Until A's part arrives, B may use a temporary draft of `Result`, but keep it ins
 | Date | A | B | C |
 |---|---|---|---|
 | 28–30 Nov | `Result`, `make_medidrone`, start of the GA | TS skeleton (against a stub), moves + delta tests | M1 (theory, seed calculation, instance plot) |
-| 1–4 Dec | GA → **M2 demo (A-n32-k5)** | TS: relocate/swap/2-opt, tabu list | Task 1 theory draft, `viz.py` (done) |
-| 5–8 Dec | GA tuning, `exact.py` | TS done (adaptive λ), parameter study | `common.py`, `run_main.py` (smoke runs), `run_tiny.py`, Task 6 `run_scaling.py` |
+| 1–4 Dec | GA → **M2 demo (A-n32-k5)** | TS: relocate/swap/2-opt, tabu list | Task 1 theory draft, `viz.py`, `common.py`, `run_main.py`, `run_tiny.py`, report skeleton + PDF build (done) |
+| 5–8 Dec | GA tuning, `exact.py` | TS done (adaptive λ), parameter study | Task 6 `run_scaling.py`, sensitivity plots, `make_figures.py`, Methods and Task 6 chapters |
 | 9–11 Dec | Bug fixing | Bug fixing | Code freeze → full run on the Mac, plots |
 | 12–13 Dec | Pseudocode (CW, Split, GA) → C | Pseudocode (TS) → C | Report, slides, README, Appendix A/B → **13 Dec 23:59** |
 

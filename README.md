@@ -10,7 +10,11 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/pytest
 ```
 
-Benchmarks (CVRPLIB Set A) go into `data/benchmarks/`: A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10 (`.vrp`).
+Windows (PowerShell): `py -3.12 -m venv .venv`, then every `.venv/bin/...` below is `.venv\Scripts\...`, tests run with
+`.venv\Scripts\python -m pytest`, and `PYTHONPATH=src` becomes `$env:PYTHONPATH = "src"` on its own line.
+
+Benchmarks (CVRPLIB Set A) are in `data/benchmarks/`: A-n32-k5, A-n45-k6, A-n60-k9, A-n80-k10 (`.vrp`); their
+best-known values are in `data/benchmarks/bks.csv`, which overrides the outdated `.vrp` headers.
 Tiny ground-truth instances (7, 8, 9 customers, optimum in the COMMENT line) are in `data/tiny/`; `medidrone.exact.exact_cvrp` solves them exactly.
 
 ## Team instance
@@ -42,3 +46,30 @@ print(r.best_cost, r.iters, check(inst, r.best_sol))"
 ```
 
 Parameters: `medidrone.tabu.TSParams` (tenure range, candidate list size, λ adaptation); see `ARCHITECTURE.md` 4.4.
+
+## Experiments
+
+The final results come from one machine (the Mac, `ARCHITECTURE.md` 6). Every row passes `check()` with its cost
+recomputed from scratch before it is written; an interrupted run can be restarted and skips the runs already done.
+
+```
+PYTHONPATH=src .venv/bin/python experiments/run_main.py      # 4 benchmarks + team instance, GA/TS x seeds 1-10 + CW -> results/runs.csv
+PYTHONPATH=src .venv/bin/python experiments/run_tiny.py      # tiny instances vs the exact optimum -> results/tiny.csv
+PYTHONPATH=src .venv/bin/python experiments/theory_facts.py  # the numbers quoted in the complexity chapter (about 10 s)
+```
+
+Next to each CSV, `results/<csv name>/<instance>/<algo>_s<seed>.json` holds that run's solution and improvement trace.
+Smoke run on any machine (shorter budget, so `--out` must point somewhere other than `results/`):
+
+```
+PYTHONPATH=src .venv/bin/python experiments/run_main.py --time 2 --seeds 1 1 --out /tmp/smoke.csv
+```
+
+## Report
+
+The chapters are Markdown files in `report/` (`01_introduction.md` … `07_references.md`, then the appendices).
+`bash report/build.sh` builds `report/build/report.pdf`. It needs pandoc ≥ 3 and tectonic on PATH, or their paths in
+`$PANDOC` / `$TECTONIC` (Mac: `brew install pandoc tectonic`; Windows: pandoc via winget, tectonic from its release page).
+Names, student IDs and the course code go only into `report/private.yaml`, which is never committed (D10); `build.sh`
+reads it when it exists. The first build needs internet: tectonic downloads the LaTeX packages and fonts it uses
+(Libertinus, DejaVu Sans Mono) once and caches them, so the PDF looks the same on every machine.
