@@ -1,0 +1,26 @@
+# Milestone 1 metadata (pandoc). Names and student IDs are NOT kept here (ARCHITECTURE.md D10):
+# report/private.yaml (never committed) is read after this file, so its `author` and `seed_digits` win.
+title: "MediDrone Istanbul"
+subtitle: "Milestone 1: theory and data"
+author:
+  - "Member A"
+  - "Member B"
+  - "Member C"
+date: "4 December 2026"
+documentclass: article
+fontsize: 11pt
+geometry: "margin=2cm"
+colorlinks: true
+linkcolor: "[HTML]{1c5cab}"
+urlcolor: "[HTML]{1c5cab}"
+# The figure goes where it is in the text, or at the top of the next page, never onto a page of its own
+# (that would add a page; M1 must fit in 2-3 pages). Text keeps filling the page before it.
+header-includes:
+  - \usepackage{float}
+  - \floatplacement{figure}{!ht}
+# Same fonts as the final report (report/metadata.yaml); tectonic downloads them once.
+mainfont: LibertinusSerif
+mainfontoptions: [Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+mathfont: LibertinusMath-Regular.otf
+monofont: DejaVuSansMono
+monofontoptions: [Extension=.ttf, UprightFont=*, BoldFont=*-Bold, ItalicFont=*-Oblique, Scale=0.82]

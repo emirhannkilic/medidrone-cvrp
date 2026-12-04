@@ -1,0 +1,39 @@
+# Report metadata (pandoc). Names, student IDs and the course code are NOT kept here (ARCHITECTURE.md D10):
+# put them into report/private.yaml (never committed); build.sh reads it after this file, so its values win.
+title: "MediDrone Istanbul"
+subtitle: "Clarke–Wright, a Genetic Algorithm and Tabu Search for capacitated drone routing"
+author:
+  - "Member A (core and genetic algorithm)"
+  - "Member B (tabu search)"
+  - "Member C (theory, experiments and report)"
+date: "December 2026"
+abstract: |
+  **TODO** (after the final run): one paragraph with the problem, the three methods and the main numbers.
+documentclass: article
+fontsize: 11pt
+geometry: "margin=2.3cm"
+colorlinks: true
+# Tables (longtable) in a smaller font with tighter columns, so the 10-column results table fits the text width.
+header-includes:
+  - |
+    ```{=latex}
+    \usepackage{etoolbox}
+    \AtBeginEnvironment{longtable}{\small\setlength{\tabcolsep}{4pt}}
+    \makeatletter\def\fps@figure{!htbp}\makeatother
+    \renewcommand{\topfraction}{0.9}
+    \renewcommand{\bottomfraction}{0.8}
+    \renewcommand{\textfraction}{0.07}
+    \renewcommand{\floatpagefraction}{0.8}
+    ```
+# raw LaTeX: as a plain string pandoc would escape the brackets and braces (xcolor: "undefined color")
+linkcolor: "`[HTML]{1c5cab}`{=latex}"
+urlcolor: "`[HTML]{1c5cab}`{=latex}"
+# Fonts from the TeX Live bundle that tectonic downloads, so the build looks the same on every machine.
+mainfont: LibertinusSerif
+mainfontoptions: [Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+mathfont: LibertinusMath-Regular.otf
+monofont: DejaVuSansMono
+# Fixed spaces and no hyphen breaks in code, so pseudocode keeps its indentation. A code line holds about 88
+# characters (letter paper, 2.3 cm margins): keep pseudocode lines at most 85 characters long.
+monofontoptions: [Extension=.ttf, UprightFont=*, BoldFont=*-Bold, ItalicFont=*-Oblique, Scale=0.82,
+                  "`WordSpace={1,0,0}`{=latex}", HyphenChar=None]

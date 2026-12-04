@@ -34,9 +34,9 @@ medidrone-cvrp/
 ├── pyproject.toml / requirements.txt
 ├── docs/                     # assignment PDF
 ├── data/
-│   ├── benchmarks/           # A-n32-k5.vrp, A-n45-k6.vrp, A-n60-k9.vrp, A-n80-k10.vrp (+ .sol BKS)
+│   ├── benchmarks/           # A-n32-k5.vrp, A-n45-k6.vrp, A-n60-k9.vrp, A-n80-k10.vrp + bks.csv (BKS, overrides the headers)
 │   ├── tiny/                 # T-n8-k3, T-n9-k3, T-n10-k3 (7/8/9 customers; optimum in the COMMENT line)
-│   └── medidrone/            # team instance (generated from the seed)
+│   └── medidrone/            # medidrone-n100.json: team instance (generated once from the seed, committed)
 ├── src/medidrone/
 │   ├── instance.py           # Instance, TSPLIB/CVRPLIB parser, generators
 │   ├── solution.py           # cost(), check(), Result
@@ -46,15 +46,19 @@ medidrone-cvrp/
 │   ├── tabu.py               # TS: moves, delta, tabu list (pure Python for now, njit only if measured)
 │   ├── exact.py              # tiny instances: brute force / DP
 │   └── viz.py                # route plots, Bosphorus line, convergence
-├── experiments/
-│   ├── run_main.py           # 4 benchmarks + team instance, 10 seeds
-│   ├── run_tiny.py           # rate of reaching the optimum
-│   ├── run_sensitivity.py    # parameter study
-│   ├── run_scaling.py        # Task 6: time per iteration vs n, log-log
-│   └── make_figures.py
-├── results/                  # raw CSVs (tracked in git)
+├── scripts/                  # A: demo_m2.py (M2 demo), tune_ga.py (GA parameter study)
+├── experiments/              # C
+│   ├── common.py             # CSV schema (D8), check() gate, budgets (D7), seed rules, worker count
+│   ├── theory_facts.py       # the numbers quoted in the complexity chapter
+│   ├── run_main.py           # 4 benchmarks + team instance, 10 seeds, CW baseline
+│   ├── run_tiny.py           # rate of reaching the optimum, time to optimum
+│   ├── run_scaling.py        # Task 6: time per GA generation / TS iteration / TS move vs n, log-log slopes
+│   └── make_figures.py       # every table and figure from the CSVs -> report/tables, report/figures; the parameter
+│                             # studies come from scripts/tune_ga.py (A) and B's TS study, in the results/runs.csv schema
+├── results/                  # raw CSVs (tracked in git) + runs/<instance>/<algo>_s<seed>.json (solution + trace)
 ├── tests/
-└── report/
+└── report/                   # Markdown chapters 01_…07_ + appendices → PDF with build.sh (pandoc + tectonic);
+                              # tables/ and figures/ come from make_figures.py, include.lua pulls them in
 ```
 
 Separation of concerns as the PDF requires: parsing/generation · representation + evaluation · CW · GA · TS · experiment scripts live in separate modules.
@@ -72,14 +76,14 @@ class Instance:
     dist: np.ndarray            # float64, (n+1, n+1), symmetric, zero diagonal
     coords: np.ndarray          # float64, (n+1, 2)
     side: np.ndarray | None     # medidrone: 0=Europe, 1=Asia; None for benchmarks
-    bks: float | None           # benchmark BKS
+    bks: float | None           # benchmark BKS; tiny instances: the exact optimum from the COMMENT line
 
 Solution = list[list[int]]      # each route: customer ids, no depot
 
 def cost(inst: Instance, sol: Solution) -> float
 def check(inst: Instance, sol: Solution) -> list[str]   # empty list = feasible
 def load_vrp(path: str) -> Instance                      # nint distances
-def make_medidrone(seed: int = TEAM_SEED) -> Instance    # float distances + P (generator, run once)
+def make_medidrone(seed: int = TEAM_SEED, n: int = 100) -> Instance  # float distances + P (team instance: run once; other seeds/n: Task 6)
 def load_medidrone(path=MEDIDRONE_PATH) -> Instance      # loads the committed team instance (use this)
 def exact_cvrp(inst) -> tuple[float, Solution] | None    # tiny instances only (Held-Karp + subset partition)
 ```
@@ -157,12 +161,17 @@ n = 7, 8, 9 (three instances: `data/tiny/T-n8-k3.vrp`, `T-n9-k3.vrp`, `T-n10-k3.
 ## 6. Experimental protocol
 
 - 10 seeds/instance/algorithm, seeds recorded in the CSV. Same budget (D7), hardware reported.
-- Run in parallel only up to the number of physical cores; no core oversubscription, for fairness.
+- **All final runs on one machine: the Mac** (decided 4 Dec). Other machines only for development and smoke runs.
+- Run in parallel only up to the number of physical cores (on Apple Silicon: performance cores only, efficiency cores
+  are slower); no core oversubscription, for fairness. `experiments/common.py` `default_workers()` applies this rule.
 - Reported: best / mean / std / runtime / gap%. `Gap = 100·(Cost − BKS)/BKS`.
 - Plots: convergence (≥1 medium instance, GA vs TS), route map of the team instance (one colour per route, Bosphorus line, how many routes cross), parameter sensitivity (≥1: tabu tenure vs gap or mutation rate vs diversity), Task 6 log-log slope.
 - Bonus: Wilcoxon signed-rank (GA vs TS), memetic GA, approximation algorithms paragraph.
 
 **CSV schema** (`results/runs.csv`): `instance, algo, seed, params_id, cost, bks, gap_pct, time_s, iters, feasible, hardware`.
+The same schema is used by `results/tiny.csv` and by the parameter studies. Clarke–Wright is deterministic: one row per
+instance with `seed = 0`. A run without a K-feasible solution gets `feasible = False` and cost `nan`; a CW solution
+that only exceeds K (A-n45-k6) is written with its cost and `feasible = False`, for the report.
 
 ## 7. Roles
 
@@ -202,5 +211,9 @@ Full ownership and handoff rules: `AGENTS.md`.
 - [x] Contents of the TS tabu list: removed arcs (B, 2 Dec, see 4.4). The justification goes in the report.
 - [ ] TS parameter study (tenure, candidate list size, λ adaptation) on tuning seeds 1000+ — B.
 - [x] CW leaving more than K routes (7 routes on A-n45-k6, K=6): no repair, TS starts from it with the λ-penalty (decided 28 Nov, see 4.1).
-- [ ] Fix the experiment hardware (same machine).
-- [ ] Appendix B (`report/ai_usage.md`): role A section written; roles B and C add theirs.
+- [x] Experiment hardware: every final run on the Mac, workers ≤ its performance-core count (decided 4 Dec, see 6).
+- [ ] Code freeze date before the final run on the Mac (proposal: 9 Dec); after it only bug fixes, and every fix means a re-run.
+- [ ] Appendix B (`report/ai_usage.md`): roles A and C written (C: the member still confirms the proof check); role B
+  drafted, B fills in the TODOs.
+- [x] Report format: Markdown chapters → PDF with pandoc + tectonic (`report/build.sh`, decided 4 Dec by C, who owns
+  `report/`). `report/private.yaml` and `report/build/` are in `.gitignore` (4 Dec).
