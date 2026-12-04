@@ -52,12 +52,13 @@ medidrone-cvrp/
 │   ├── theory_facts.py       # the numbers quoted in the complexity chapter
 │   ├── run_main.py           # 4 benchmarks + team instance, 10 seeds, CW baseline
 │   ├── run_tiny.py           # rate of reaching the optimum, time to optimum
-│   ├── run_sensitivity.py    # parameter study (planned)
-│   ├── run_scaling.py        # Task 6: time per iteration vs n, log-log (planned)
-│   └── make_figures.py       # every table and figure from the CSVs (planned)
+│   ├── run_scaling.py        # Task 6: time per GA generation / TS iteration / TS move vs n, log-log slopes
+│   └── make_figures.py       # every table and figure from the CSVs -> report/tables, report/figures; the parameter
+│                             # studies come from scripts/tune_ga.py (A) and B's TS study, in the results/runs.csv schema
 ├── results/                  # raw CSVs (tracked in git) + runs/<instance>/<algo>_s<seed>.json (solution + trace)
 ├── tests/
-└── report/                   # Markdown chapters 01_…07_ + appendices → PDF with build.sh (pandoc + tectonic)
+└── report/                   # Markdown chapters 01_…07_ + appendices → PDF with build.sh (pandoc + tectonic);
+                              # tables/ and figures/ come from make_figures.py, include.lua pulls them in
 ```
 
 Separation of concerns as the PDF requires: parsing/generation · representation + evaluation · CW · GA · TS · experiment scripts live in separate modules.

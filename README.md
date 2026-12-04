@@ -55,19 +55,30 @@ recomputed from scratch before it is written; an interrupted run can be restarte
 ```
 PYTHONPATH=src .venv/bin/python experiments/run_main.py      # 4 benchmarks + team instance, GA/TS x seeds 1-10 + CW -> results/runs.csv
 PYTHONPATH=src .venv/bin/python experiments/run_tiny.py      # tiny instances vs the exact optimum -> results/tiny.csv
+PYTHONPATH=src .venv/bin/python experiments/run_scaling.py   # Task 6: time per GA generation / TS iteration / TS move vs n -> results/scaling.csv
 PYTHONPATH=src .venv/bin/python experiments/theory_facts.py  # the numbers quoted in the complexity chapter (about 10 s)
+PYTHONPATH=src .venv/bin/python experiments/make_figures.py  # every table and figure of the report -> report/tables, report/figures
 ```
 
 Next to each CSV, `results/<csv name>/<instance>/<algo>_s<seed>.json` holds that run's solution and improvement trace.
-Smoke run on any machine (shorter budget, so `--out` must point somewhere other than `results/`):
+`make_figures.py` reads only the CSVs and those JSON files (plus `results/ga_tuning.csv` from `scripts/tune_ga.py`);
+it skips, and says so, every output whose input does not exist yet. Smoke run on any machine (shorter budget, so
+`--out` must point somewhere other than `results/`):
 
 ```
 PYTHONPATH=src .venv/bin/python experiments/run_main.py --time 2 --seeds 1 1 --out /tmp/smoke.csv
+PYTHONPATH=src .venv/bin/python experiments/run_tiny.py --time 1 --seeds 1 2 --out /tmp/tiny.csv
+PYTHONPATH=src .venv/bin/python experiments/run_scaling.py --ns 25 50 100 --reps 1 --out /tmp/scaling.csv
+PYTHONPATH=src .venv/bin/python experiments/make_figures.py --runs /tmp/smoke.csv --tiny /tmp/tiny.csv \
+    --scaling /tmp/scaling.csv --tables /tmp/tables --figures /tmp/figures
 ```
 
 ## Report
 
 The chapters are Markdown files in `report/` (`01_introduction.md` … `07_references.md`, then the appendices).
+They pull in the generated tables (`report/tables/*.md`) and figures (`report/figures/*.pdf`) from `make_figures.py`
+through the filter `report/include.lua`; until a table or figure exists, the PDF shows a "TODO: missing ..." note in
+its place and `build.sh` counts it.
 `bash report/build.sh` builds `report/build/report.pdf`. It needs pandoc ≥ 3 and tectonic on PATH, or their paths in
 `$PANDOC` / `$TECTONIC` (Mac: `brew install pandoc tectonic`; Windows: pandoc via winget, tectonic from its release page).
 Names, student IDs and the course code go only into `report/private.yaml`, which is never committed (D10); `build.sh`

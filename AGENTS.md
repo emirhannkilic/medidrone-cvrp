@@ -37,7 +37,15 @@ rules, worker count), `run_main.py` (4 benchmarks + team instance, GA/TS × seed
 `results/tiny.csv`); tests in `tests/test_experiments.py`, `test_run_main.py`, `test_run_tiny.py`. The report chapters
 live in `report/` (`01_introduction.md` … `07_references.md`, appendices) and are built with `bash report/build.sh`:
 the introduction and the complexity chapter are written, 03–06 are outlined with TODO markers, and the PDF already builds.
-Next for C: `run_scaling.py` (Task 6), the sensitivity plots, `make_figures.py`, the report text.
+C has also delivered `run_scaling.py` (Task 6: time per GA generation / TS iteration / TS move with and without deltas
+against n, log-log slopes; a preview on Windows matches the predictions 2 / 1 / 0 / 1 for n ≥ 100), `viz.plot_scaling`
+and `viz.plot_sensitivity` (one-factor-at-a-time dot plot, used for `results/ga_tuning.csv`; B's TS study will use it
+too), and `make_figures.py`: every table and figure of the report from the CSVs (own exact Wilcoxon signed-rank test,
+no scipy), written to `report/tables/` and `report/figures/` and pulled into the chapters by `report/include.lua`;
+an output whose input does not exist yet is skipped and shows as a "TODO: missing" note in the PDF. The end-to-end
+smoke run (short runs → `make_figures` → PDF) works. The Methods (03) and Task 6 (04) chapters are drafted; in 05
+and 06 everything that does not depend on the final numbers is written. Next for C: the final runs on the Mac after
+the code freeze, the text that depends on them, the slides.
 **Final experiments run on the Mac** (decided 4 Dec): every row in `results/runs.csv` comes from that one machine, and
 parallel workers stay at or below its performance-core count. Other machines are for development and smoke runs only.
 
