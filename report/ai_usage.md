@@ -85,7 +85,11 @@ Draft: the parts below marked TODO are for the role B member to fill in (only th
 
 1. **Claude Code** (model Claude Opus 5.5), used in the repository for the role C parts, step by step: the member
    chose the next step, Claude Code proposed and wrote it, ran the tests and the scripts, and the member reviewed.
-2. Claude Code's web search, only to check the bibliographic details of the approximation results in Section 2.
+2. Web search (via Claude Code and Antigravity/Gemini), used to check the bibliographic details of the approximation
+   results in Section 2, the journal page ranges in Section 7, and the CVRPLIB URL and BKS values (`A-n60-k9 = 1354`,
+   `A-n80-k10 = 1763`).
+3. **Antigravity (Google DeepMind, Gemini)**, used for repository status checks, GitHub PR/auth troubleshooting, local
+   `report/private.yaml` setup, M1/final PDF layout verification, and reference verification.
 
 ### What the tool was used for
 
@@ -94,9 +98,9 @@ Draft: the parts below marked TODO are for the role B member to fill in (only th
 | Overview of the project state and the role C step plan | drafted from the repository and the assignment, the member decided the order |
 | Task 1 theory (`report/02_complexity.md`) | drafted the definitions, proofs and the counter-example; every number is computed by `experiments/theory_facts.py`. **TODO**: the member's own check of every proof before submission |
 | Approximation paragraph (bonus) | drafted; the ratios were checked against the papers found by web search, which corrected one claim (the $1 + (1 - 1/Q)\alpha$ ratio holds for unit / splittable demands, not for our unsplittable case) |
-| `viz.py` (instance and route maps, convergence plots) | written and tested; the figures were rendered and inspected, which exposed a misleading median (fixed) |
-| Experiment scripts (`common.py`, `run_main.py`, `run_tiny.py`) | written and tested; smoke runs on the development machine only, the final runs are on one Mac |
-| Report build (Markdown chapters, pandoc + tectonic) and the introduction | set up and drafted |
+| `viz.py` (instance, route, convergence, scaling and sensitivity plots) | written and tested; every figure type was rendered and inspected, which exposed a misleading median (fixed) |
+| Experiment scripts (`common.py`, `run_main.py`, `run_tiny.py`, `run_scaling.py`, `make_figures.py`) | written and tested (including own exact Wilcoxon signed-rank test); smoke/preview runs on the development machine only, the final runs are on one Mac |
+| Report build (`build.sh`, `include.lua`, `m1/`), chapters `01`–`07` drafts | set up and drafted; reference page ranges, CVRPLIB URL and M1 layout checked with Antigravity |
 
 ### Example prompts
 

@@ -98,7 +98,7 @@ Then $x \in L_1 \iff f(x) \in L_2 \iff g(f(x)) \in L_3$, so $g \circ f$ is a cor
 $p(|x|)$ steps writes at most $p(|x|)$ symbols, so $|f(x)| \le p(|x|)$. Computing $g(f(x))$ therefore takes at most
 $p(|x|) + r(p(|x|))$ steps. Sums and compositions of polynomials are polynomials, so $g \circ f$ runs in polynomial time.
 
-HC is NP-complete (Karp, 1972), so HC $\le_p$ CVRP-D makes CVRP-D NP-hard, and with Section 1.1 it is NP-complete.
+HC is NP-complete (Karp, 1972), so HC $\le_p$ CVRP-D makes CVRP-D NP-hard, and with Section 2.2 it is NP-complete.
 This is how hardness "travels" along the chain: a polynomial algorithm for CVRP-D, run on $g(f(x))$, would decide HC in
 polynomial time, which is impossible unless P = NP. The direction matters. We reduce the known hard problem *to* CVRP,
 never the other way round.

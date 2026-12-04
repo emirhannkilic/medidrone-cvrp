@@ -37,7 +37,7 @@ if ! "$PANDOC" "${META[@]}" "${CHAPTERS[@]}" --number-sections --resource-path="
   exit 1
 fi
 grep -v "include.lua: missing" build/pandoc.log >&2 || true
-todo=$(cat "${CHAPTERS[@]}" metadata.yaml | grep -o "TODO" | wc -l | tr -d ' ')
+todo=$( (cat "${CHAPTERS[@]}" metadata.yaml | grep -o "TODO" || true) | wc -l | tr -d ' ')
 gaps=$(grep -c "include.lua: missing" build/pandoc.log || true)
 echo "build/report.pdf written; $todo TODO markers left, $gaps generated tables/figures still missing"
 [ -f private.yaml ] || echo "note: no report/private.yaml, so the names and the seed digits show as TODO in the PDF"
