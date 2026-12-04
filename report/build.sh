@@ -25,8 +25,11 @@ CHAPTERS=(
 META=(--metadata-file=metadata.yaml)
 [ -f private.yaml ] && META+=(--metadata-file=private.yaml)
 
+SEP=":"                                       # pandoc's search-path separator: ';' on Windows
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; esac
+
 mkdir -p build
-"$PANDOC" "${META[@]}" "${CHAPTERS[@]}" --number-sections --resource-path=.:.. \
+"$PANDOC" "${META[@]}" "${CHAPTERS[@]}" --number-sections --resource-path=".${SEP}.." \
   --pdf-engine="$TECTONIC" -o build/report.pdf
 todo=$(cat "${CHAPTERS[@]}" metadata.yaml | grep -o "TODO" | wc -l | tr -d ' ')
 echo "build/report.pdf written; $todo TODO markers left"
