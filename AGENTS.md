@@ -18,7 +18,7 @@ Every file has exactly one owner. **Do not edit someone else's file**: if you ne
 Shared files (`ARCHITECTURE.md`, `AGENTS.md`, `README.md`, `requirements.txt`, `pyproject.toml`): tell the team before
 changing them, let one person make the change, and everyone else pulls `main`.
 
-Current status (keep it up to date, last: 2 Dec): A has delivered `Instance`/`load_vrp`/`build_instance`,
+Current status (keep it up to date, last: 4 Dec): A has delivered `Instance`/`load_vrp`/`build_instance`,
 `cost`/`check`/`Result`, `clarke_wright`, `split`/`split_penalized`/`split_both`, `run_ga`/`GAParams`,
 `make_medidrone`/`load_medidrone`/`save_instance` (+ the committed team instance file), `exact_cvrp` and the tiny instances.
 BKS values are in `data/benchmarks/bks.csv` (the `.vrp` headers of A-n60-k9 and A-n80-k10 are outdated; the parser uses the csv).
@@ -28,8 +28,14 @@ Pseudocode and complexity proofs for CW / Split / GA are in `report/pseudocode_A
 B has delivered `run_ts`/`TSParams` (`tabu.py`): relocate, swap, 2-opt, 2-opt*,
 arc tabu list, adaptive λ, starts from CW with more than K routes; tests in `tests/test_tabu.py` (delta == full
 recomputation for every move). Next for B: TS parameter study, pseudocode for C, Appendix B section.
+C has delivered the Task 1 draft `report/theory.md` (problem definition, NP membership, HC → TSP → CVRP, Bin Packing
+feasibility, Bosphorus metric proof, approximation bonus; every number in it comes from `experiments/theory_facts.py`)
+and `viz.py`: `plot_instance`, `plot_routes`, `plot_convergence`, `crossing_summary` (tests in `tests/test_viz.py`).
+Next for C: `experiments/common.py` (CSV schema, `check()` gate, budgets), `run_main.py`, `run_tiny.py`, `run_scaling.py`.
+**Final experiments run on the Mac** (decided 4 Dec): every row in `results/runs.csv` comes from that one machine, and
+parallel workers stay at or below its performance-core count. Other machines are for development and smoke runs only.
 
-## 2. Handoffs from A to B and C (the contract)
+## 2. Handoffs between roles (the contract)
 
 Interfaces are in `ARCHITECTURE.md` Section 3. Who is waiting for what:
 
@@ -40,6 +46,10 @@ Interfaces are in `ARCHITECTURE.md` Section 3. Who is waiting for what:
 | C | Team instance: `load_medidrone()` (committed file `data/medidrone/medidrone-n100.json`; do not regenerate it). Tiny instances `data/tiny/T-n{8,9,10}-k3.vrp` with the optimum in the COMMENT line, `exact_cvrp(inst)` | ready |
 | C | `run_ga(inst, seed, time_limit, params=None, trace=False, callback=None)` | ready, signature in `ARCHITECTURE.md` Section 3 |
 | C | `run_ts(inst, seed, time_limit, params=None, init=None, trace=False)` | ready, signature in `ARCHITECTURE.md` Section 3 |
+| C | B's TS parameter study as a CSV in the `results/runs.csv` schema (tenure vs gap at least, tuning seeds 1000+), for the sensitivity plot | open |
+| C | TS pseudocode and per-iteration complexity (like `report/pseudocode_A.md`), for the Methodology and Task 6 chapters | open |
+| A, B | `viz.plot_convergence(curves, path, bks=...)` and `viz.plot_routes(inst, sol, path)` for your own diagnostics (`curves` = `{"GA": [trace per seed], "TS": [...]}` from `Result.trace`) | ready |
+| everyone | Code freeze date before the final run on the Mac (proposal: 9 Dec); after it only bug fixes, and every fix means a re-run | to decide |
 
 If you need to change a signature, ask the team first, update `ARCHITECTURE.md`, then change the code.
 Until A's part arrives, B may use a temporary draft of `Result`, but keep it inside `tabu.py`.
@@ -51,7 +61,8 @@ Until A's part arrives, B may use a temporary draft of `Result`, but keep it ins
 - No off-the-shelf VRP/metaheuristic libraries (OR-Tools, PyVRP, HGS, jMetal...). Our own code only.
 - Every reported solution passes `check()` first. If `check()` returns errors, the result is not written to the CSV.
 - Tuning seeds are 1000+, final runs use 1–10. Never mix them. The team seed (11019) is used only inside `make_medidrone`; it is not an algorithm seed.
-- Python 3.12, `.venv`. Tests: `.venv/bin/pytest`. Every new behaviour gets a test (delta == full recomputation, Split == brute force, etc.).
+- Python 3.12, `.venv`. Tests: `.venv/bin/pytest` (Windows: `.venv\Scripts\python -m pytest`; on Windows every
+  `.venv/bin/...` command in the docs is `.venv\Scripts\...`). Every new behaviour gets a test (delta == full recomputation, Split == brute force, etc.).
 - Small steps, no big one-shot rewrites. Code and tests arrive together.
 - Write code in the module **you own**; import other people's modules, never copy them.
 - If you adapted a function from somewhere, put the source in its docstring (PDF rule: mark which parts are ours and which are adapted).
@@ -78,9 +89,9 @@ Until A's part arrives, B may use a temporary draft of `Result`, but keep it ins
 | Date | A | B | C |
 |---|---|---|---|
 | 28–30 Nov | `Result`, `make_medidrone`, start of the GA | TS skeleton (against a stub), moves + delta tests | M1 (theory, seed calculation, instance plot) |
-| 1–4 Dec | GA → **M2 demo (A-n32-k5)** | TS: relocate/swap/2-opt, tabu list | `run_main.py`, tiny scripts, CSV schema |
-| 5–8 Dec | GA tuning, `exact.py` | TS done (adaptive λ), parameter study | Task 6 measurement scripts |
-| 9–11 Dec | Bug fixing | Bug fixing | Full run, plots |
+| 1–4 Dec | GA → **M2 demo (A-n32-k5)** | TS: relocate/swap/2-opt, tabu list | Task 1 theory draft, `viz.py` (done) |
+| 5–8 Dec | GA tuning, `exact.py` | TS done (adaptive λ), parameter study | `common.py`, `run_main.py` (smoke runs), `run_tiny.py`, Task 6 `run_scaling.py` |
+| 9–11 Dec | Bug fixing | Bug fixing | Code freeze → full run on the Mac, plots |
 | 12–13 Dec | Pseudocode (CW, Split, GA) → C | Pseudocode (TS) → C | Report, slides, README, Appendix A/B → **13 Dec 23:59** |
 
 Defense: everyone must be able to explain every part. Hold a weekly 30-minute "explain it to each other" session.
